@@ -22,3 +22,4 @@ dependencyResolutionManagement {
 
 rootProject.name = "SmartKlip"
 include(":app")
+include(":core:designsystem")

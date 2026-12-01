@@ -1,0 +1,202 @@
+package com.kadhafi.smartklip.core.designsystem.components
+
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.aspectRatio
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.rounded.Bookmark
+import androidx.compose.material.icons.rounded.Link
+import androidx.compose.material3.Icon
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.Immutable
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.tooling.preview.PreviewFontScale
+import androidx.compose.ui.tooling.preview.PreviewLightDark
+import androidx.compose.ui.unit.dp
+import com.kadhafi.smartklip.core.designsystem.theme.SmartKlipShapes
+import com.kadhafi.smartklip.core.designsystem.theme.SmartKlipTheme
+import kotlinx.collections.immutable.ImmutableList
+import kotlinx.collections.immutable.persistentListOf
+
+/**
+ * Lightweight immutable UI state for rendering a bookmark card without triggering unnecessary recompositions.
+ */
+@Immutable
+data class BookmarkCardModel(
+    val id: String,
+    val title: String,
+    val domain: String,
+    val readTimeLabel: String,
+    val tags: ImmutableList<String>,
+    val isFavorite: Boolean,
+    val mediaAspectRatio: Float = 1.35f,
+    val placeholderTint: Color = Color(0xFFE7E2D8),
+)
+
+/**
+ * Warm Minimalism bookmark card using pure tonal separation (zero real-time blur on list items).
+ */
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+fun BookmarkStaggeredCard(
+    item: BookmarkCardModel,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    val colors = SmartKlipTheme.colors
+
+    Column(
+        modifier =
+            modifier
+                .fillMaxWidth()
+                .clip(SmartKlipShapes.Card)
+                .background(colors.cardSurface, SmartKlipShapes.Card)
+                .border(width = 0.5.dp, color = colors.hairlineBorder, shape = SmartKlipShapes.Card)
+                .clickable(onClick = onClick)
+                .padding(10.dp),
+    ) {
+        Box(
+            modifier =
+                Modifier
+                    .fillMaxWidth()
+                    .aspectRatio(item.mediaAspectRatio)
+                    .clip(SmartKlipShapes.CardInnerMedia)
+                    .background(
+                        Brush.linearGradient(
+                            colors =
+                                listOf(
+                                    item.placeholderTint,
+                                    colors.cardSurfaceAlt,
+                                ),
+                        ),
+                    ),
+            contentAlignment = Alignment.Center,
+        ) {
+            Icon(
+                imageVector = Icons.Rounded.Link,
+                contentDescription = null,
+                tint = colors.inkSecondary.copy(alpha = 0.5f),
+                modifier = Modifier.size(28.dp),
+            )
+            if (item.isFavorite) {
+                Box(
+                    modifier =
+                        Modifier
+                            .align(Alignment.TopEnd)
+                            .padding(8.dp)
+                            .size(26.dp)
+                            .clip(SmartKlipShapes.Pill)
+                            .background(colors.glassTint),
+                    contentAlignment = Alignment.Center,
+                ) {
+                    Icon(
+                        imageVector = Icons.Rounded.Bookmark,
+                        contentDescription = null,
+                        tint = colors.inkPrimary,
+                        modifier = Modifier.size(14.dp),
+                    )
+                }
+            }
+        }
+
+        Spacer(modifier = Modifier.height(10.dp))
+
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.SpaceBetween,
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Text(
+                text = item.domain,
+                style = MaterialTheme.typography.labelSmall,
+                color = colors.inkSecondary,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+                modifier = Modifier.weight(1f, fill = false),
+            )
+            Text(
+                text = item.readTimeLabel,
+                style = MaterialTheme.typography.labelSmall,
+                color = colors.inkSecondary,
+                maxLines = 1,
+                modifier = Modifier.padding(start = 6.dp),
+            )
+        }
+
+        Spacer(modifier = Modifier.height(4.dp))
+
+        Text(
+            text = item.title,
+            style = MaterialTheme.typography.titleMedium,
+            color = colors.inkPrimary,
+            maxLines = 3,
+            overflow = TextOverflow.Ellipsis,
+        )
+
+        if (item.tags.isNotEmpty()) {
+            Spacer(modifier = Modifier.height(10.dp))
+            FlowRow(
+                horizontalArrangement = Arrangement.spacedBy(6.dp),
+                verticalArrangement = Arrangement.spacedBy(6.dp),
+            ) {
+                item.tags.take(2).forEach { tag ->
+                    Box(
+                        modifier =
+                            Modifier
+                                .clip(SmartKlipShapes.Pill)
+                                .background(colors.inactivePillBg)
+                                .padding(horizontal = 10.dp, vertical = 4.dp),
+                    ) {
+                        Text(
+                            text = "#$tag",
+                            style = MaterialTheme.typography.labelSmall,
+                            color = colors.inactivePillInk,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
+                        )
+                    }
+                }
+            }
+        }
+    }
+}
+
+@PreviewLightDark
+@PreviewFontScale
+@Composable
+private fun BookmarkStaggeredCardPreview() {
+    SmartKlipTheme {
+        BookmarkStaggeredCard(
+            item =
+                BookmarkCardModel(
+                    id = "1",
+                    title = "Designing Quiet Luxury Interfaces in Jetpack Compose",
+                    domain = "android.dev",
+                    readTimeLabel = "4 min",
+                    tags = persistentListOf("compose", "design"),
+                    isFavorite = true,
+                ),
+            onClick = {},
+            modifier = Modifier.padding(16.dp),
+        )
+    }
+}
