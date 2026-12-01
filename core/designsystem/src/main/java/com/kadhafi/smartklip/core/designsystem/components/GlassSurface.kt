@@ -20,7 +20,7 @@ import com.kadhafi.smartklip.core.designsystem.theme.SmartKlipTheme
 import dev.chrisbanes.haze.HazeState
 import dev.chrisbanes.haze.HazeStyle
 import dev.chrisbanes.haze.HazeTint
-import dev.chrisbanes.haze.hazeEffect
+import dev.chrisbanes.haze.hazeChild
 
 /**
  * Translucent glass container that uses Haze real-time blur on Android 12+ and
@@ -47,7 +47,7 @@ fun SmartKlipGlassSurface(
         if (useRealBlur) {
             modifier
                 .clip(shape)
-                .hazeEffect(
+                .hazeChild(
                     state = hazeState,
                     style =
                         HazeStyle(

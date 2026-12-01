@@ -32,6 +32,7 @@ import androidx.compose.material3.NavigationRailItemDefaults
 import androidx.compose.material3.Text
 import androidx.compose.material3.adaptive.currentWindowAdaptiveInfo
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -44,8 +45,7 @@ import androidx.window.core.layout.WindowWidthSizeClass
 import com.kadhafi.smartklip.core.designsystem.theme.SmartKlipShapes
 import com.kadhafi.smartklip.core.designsystem.theme.SmartKlipTheme
 import dev.chrisbanes.haze.HazeState
-import dev.chrisbanes.haze.hazeSource
-import dev.chrisbanes.haze.rememberHazeState
+import dev.chrisbanes.haze.haze
 
 /**
  * Top-level navigation destinations for Smart Klip.
@@ -75,7 +75,7 @@ fun SmartKlipAdaptiveScaffold(
     val windowSizeClass = currentWindowAdaptiveInfo().windowSizeClass
     val isCompact = windowSizeClass.windowWidthSizeClass == WindowWidthSizeClass.COMPACT
     val colors = SmartKlipTheme.colors
-    val hazeState = rememberHazeState()
+    val hazeState = remember { HazeState() }
 
     if (isCompact) {
         Box(
@@ -84,72 +84,16 @@ fun SmartKlipAdaptiveScaffold(
                     .fillMaxSize()
                     .background(colors.canvasBackground),
         ) {
-            Box(
-                modifier =
-                    Modifier
-                        .fillMaxSize()
-                        .hazeSource(state = hazeState),
-            ) {
+            Box(modifier = Modifier.fillMaxSize().haze(state = hazeState)) {
                 content(hazeState)
             }
-
-            Row(
-                modifier =
-                    Modifier
-                        .align(Alignment.BottomCenter)
-                        .navigationBarsPadding()
-                        .padding(horizontal = 20.dp, vertical = 14.dp),
-                horizontalArrangement = Arrangement.spacedBy(12.dp),
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                SmartKlipGlassSurface(
-                    hazeState = hazeState,
-                    shape = SmartKlipShapes.Pill,
-                ) {
-                    Row(
-                        modifier = Modifier.padding(horizontal = 8.dp, vertical = 6.dp),
-                        horizontalArrangement = Arrangement.spacedBy(4.dp),
-                        verticalAlignment = Alignment.CenterVertically,
-                    ) {
-                        SmartKlipDestination.entries.forEach { destination ->
-                            val isSelected = destination == selectedDestination
-                            Box(
-                                modifier =
-                                    Modifier
-                                        .clip(SmartKlipShapes.Pill)
-                                        .background(
-                                            if (isSelected) colors.accentPillBg else Color.Transparent,
-                                            SmartKlipShapes.Pill,
-                                        )
-                                        .clickable(role = Role.Tab) { onSelectDestination(destination) }
-                                        .padding(horizontal = 16.dp, vertical = 10.dp),
-                                contentAlignment = Alignment.Center,
-                            ) {
-                                Icon(
-                                    imageVector = destination.icon,
-                                    contentDescription = destination.label,
-                                    tint = if (isSelected) colors.accentPillInk else colors.inkPrimary,
-                                    modifier = Modifier.size(20.dp),
-                                )
-                            }
-                        }
-                    }
-                }
-
-                FloatingActionButton(
-                    onClick = onQuickAddClick,
-                    shape = SmartKlipShapes.Pill,
-                    containerColor = colors.accentPillBg,
-                    contentColor = colors.accentPillInk,
-                    elevation = FloatingActionButtonDefaults.elevation(defaultElevation = 4.dp),
-                    modifier = Modifier.size(54.dp),
-                ) {
-                    Icon(
-                        imageVector = Icons.Rounded.Add,
-                        contentDescription = "Quick Klip",
-                    )
-                }
-            }
+            CompactFloatingBottomBar(
+                hazeState = hazeState,
+                selectedDestination = selectedDestination,
+                onSelectDestination = onSelectDestination,
+                onQuickAddClick = onQuickAddClick,
+                modifier = Modifier.align(Alignment.BottomCenter),
+            )
         }
     } else {
         Row(
@@ -159,74 +103,125 @@ fun SmartKlipAdaptiveScaffold(
                     .background(colors.canvasBackground)
                     .windowInsetsPadding(WindowInsets.safeDrawing),
         ) {
-            NavigationRail(
-                containerColor = colors.canvasBackground,
-                header = {
-                    FloatingActionButton(
-                        onClick = onQuickAddClick,
-                        shape = SmartKlipShapes.Pill,
-                        containerColor = colors.accentPillBg,
-                        contentColor = colors.accentPillInk,
-                        elevation = FloatingActionButtonDefaults.elevation(defaultElevation = 2.dp),
-                        modifier = Modifier.padding(top = 12.dp, bottom = 12.dp),
+            ExpandedNavigationRail(
+                selectedDestination = selectedDestination,
+                onSelectDestination = onSelectDestination,
+                onQuickAddClick = onQuickAddClick,
+            )
+            Box(
+                modifier = Modifier.fillMaxSize().haze(state = hazeState),
+                contentAlignment = Alignment.TopCenter,
+            ) {
+                Box(modifier = Modifier.fillMaxHeight().widthIn(max = 1100.dp).fillMaxWidth()) {
+                    content(hazeState)
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun CompactFloatingBottomBar(
+    hazeState: HazeState,
+    selectedDestination: SmartKlipDestination,
+    onSelectDestination: (SmartKlipDestination) -> Unit,
+    onQuickAddClick: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    val colors = SmartKlipTheme.colors
+    Row(
+        modifier =
+            modifier
+                .navigationBarsPadding()
+                .padding(horizontal = 20.dp, vertical = 14.dp),
+        horizontalArrangement = Arrangement.spacedBy(12.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        SmartKlipGlassSurface(hazeState = hazeState, shape = SmartKlipShapes.Pill) {
+            Row(
+                modifier = Modifier.padding(horizontal = 8.dp, vertical = 6.dp),
+                horizontalArrangement = Arrangement.spacedBy(4.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                SmartKlipDestination.entries.forEach { destination ->
+                    val isSelected = destination == selectedDestination
+                    Box(
+                        modifier =
+                            Modifier
+                                .clip(SmartKlipShapes.Pill)
+                                .background(
+                                    if (isSelected) colors.accentPillBg else Color.Transparent,
+                                    SmartKlipShapes.Pill,
+                                )
+                                .clickable(role = Role.Tab) { onSelectDestination(destination) }
+                                .padding(horizontal = 16.dp, vertical = 10.dp),
+                        contentAlignment = Alignment.Center,
                     ) {
                         Icon(
-                            imageVector = Icons.Rounded.Add,
-                            contentDescription = "Quick Klip",
-                        )
-                    }
-                },
-                modifier = Modifier.fillMaxHeight(),
-            ) {
-                Column(
-                    verticalArrangement = Arrangement.spacedBy(8.dp),
-                    horizontalAlignment = Alignment.CenterHorizontally,
-                ) {
-                    SmartKlipDestination.entries.forEach { destination ->
-                        NavigationRailItem(
-                            selected = destination == selectedDestination,
-                            onClick = { onSelectDestination(destination) },
-                            icon = {
-                                Icon(
-                                    imageVector = destination.icon,
-                                    contentDescription = destination.label,
-                                )
-                            },
-                            label = {
-                                Text(
-                                    text = destination.label,
-                                    style = MaterialTheme.typography.labelSmall,
-                                )
-                            },
-                            colors =
-                                NavigationRailItemDefaults.colors(
-                                    selectedIconColor = colors.accentPillInk,
-                                    selectedTextColor = colors.inkPrimary,
-                                    indicatorColor = colors.accentPillBg,
-                                    unselectedIconColor = colors.inkSecondary,
-                                    unselectedTextColor = colors.inkSecondary,
-                                ),
+                            imageVector = destination.icon,
+                            contentDescription = destination.label,
+                            tint = if (isSelected) colors.accentPillInk else colors.inkPrimary,
+                            modifier = Modifier.size(20.dp),
                         )
                     }
                 }
             }
+        }
+        FloatingActionButton(
+            onClick = onQuickAddClick,
+            shape = SmartKlipShapes.Pill,
+            containerColor = colors.accentPillBg,
+            contentColor = colors.accentPillInk,
+            elevation = FloatingActionButtonDefaults.elevation(defaultElevation = 4.dp),
+            modifier = Modifier.size(54.dp),
+        ) {
+            Icon(imageVector = Icons.Rounded.Add, contentDescription = "Quick Klip")
+        }
+    }
+}
 
-            Box(
-                modifier =
-                    Modifier
-                        .fillMaxSize()
-                        .hazeSource(state = hazeState),
-                contentAlignment = Alignment.TopCenter,
+@Composable
+private fun ExpandedNavigationRail(
+    selectedDestination: SmartKlipDestination,
+    onSelectDestination: (SmartKlipDestination) -> Unit,
+    onQuickAddClick: () -> Unit,
+) {
+    val colors = SmartKlipTheme.colors
+    NavigationRail(
+        containerColor = colors.canvasBackground,
+        header = {
+            FloatingActionButton(
+                onClick = onQuickAddClick,
+                shape = SmartKlipShapes.Pill,
+                containerColor = colors.accentPillBg,
+                contentColor = colors.accentPillInk,
+                elevation = FloatingActionButtonDefaults.elevation(defaultElevation = 2.dp),
+                modifier = Modifier.padding(top = 12.dp, bottom = 12.dp),
             ) {
-                Box(
-                    modifier =
-                        Modifier
-                            .fillMaxHeight()
-                            .widthIn(max = 1100.dp)
-                            .fillMaxWidth(),
-                ) {
-                    content(hazeState)
-                }
+                Icon(imageVector = Icons.Rounded.Add, contentDescription = "Quick Klip")
+            }
+        },
+        modifier = Modifier.fillMaxHeight(),
+    ) {
+        Column(
+            verticalArrangement = Arrangement.spacedBy(8.dp),
+            horizontalAlignment = Alignment.CenterHorizontally,
+        ) {
+            SmartKlipDestination.entries.forEach { destination ->
+                NavigationRailItem(
+                    selected = destination == selectedDestination,
+                    onClick = { onSelectDestination(destination) },
+                    icon = { Icon(imageVector = destination.icon, contentDescription = destination.label) },
+                    label = { Text(text = destination.label, style = MaterialTheme.typography.labelSmall) },
+                    colors =
+                        NavigationRailItemDefaults.colors(
+                            selectedIconColor = colors.accentPillInk,
+                            selectedTextColor = colors.inkPrimary,
+                            indicatorColor = colors.accentPillBg,
+                            unselectedIconColor = colors.inkSecondary,
+                            unselectedTextColor = colors.inkSecondary,
+                        ),
+                )
             }
         }
     }
@@ -241,10 +236,7 @@ private fun SmartKlipAdaptiveScaffoldPreview() {
             onSelectDestination = {},
             onQuickAddClick = {},
         ) {
-            Text(
-                text = "Adaptive Content",
-                modifier = Modifier.padding(24.dp),
-            )
+            Text(text = "Adaptive Content", modifier = Modifier.padding(24.dp))
         }
     }
 }

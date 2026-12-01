@@ -9,9 +9,20 @@ style:
     active: true
   UnusedPrivateMember:
     active: true
-    ignoreAnnotated: ['Preview']
+    ignoreAnnotated:
+      - 'Preview'
+      - 'PreviewLightDark'
+      - 'PreviewScreenSizes'
+      - 'PreviewFontScale'
   UnusedParameter:
     active: true
+  MagicNumber:
+    active: true
+    ignorePropertyDeclaration: true
+    ignoreConstantDeclaration: true
+    ignoreCompanionObjectPropertyDeclaration: true
+    ignoreAnnotated:
+      - 'Composable'
 
 potential-bugs:
   UnreachableCode:
@@ -21,3 +32,5 @@ naming:
   FunctionNaming:
     active: true
     ignoreAnnotated: ['Composable']
+  MatchingDeclarationName:
+    active: false

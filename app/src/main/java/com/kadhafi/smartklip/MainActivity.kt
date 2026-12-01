@@ -186,7 +186,6 @@ private fun BookmarksShowcaseContent(
     selectedFilter: String,
     onSelectFilter: (String) -> Unit,
 ) {
-    val colors = SmartKlipTheme.colors
     val windowWidthClass = currentWindowAdaptiveInfo().windowSizeClass.windowWidthSizeClass
     val columnCount =
         when (windowWidthClass) {
@@ -210,32 +209,8 @@ private fun BookmarksShowcaseContent(
                 .fillMaxSize()
                 .statusBarsPadding(),
     ) {
-        Text(
-            text = stringResource(id = R.string.app_name),
-            style = MaterialTheme.typography.displaySmall,
-            color = colors.inkPrimary,
-            modifier = Modifier.padding(start = 20.dp, end = 20.dp, top = 16.dp),
-        )
-        Text(
-            text = "${visibleBookmarks.size} klips saved",
-            style = MaterialTheme.typography.bodyMedium,
-            color = colors.inkSecondary,
-            modifier = Modifier.padding(horizontal = 20.dp, vertical = 4.dp),
-        )
-
-        LazyRow(
-            contentPadding = PaddingValues(horizontal = 20.dp, vertical = 12.dp),
-            horizontalArrangement = Arrangement.spacedBy(8.dp),
-        ) {
-            items(SampleFilters, key = { it }) { filter ->
-                SmartKlipPillChip(
-                    label = filter,
-                    selected = filter == selectedFilter,
-                    onClick = { onSelectFilter(filter) },
-                )
-            }
-        }
-
+        BookmarksHeader(count = visibleBookmarks.size)
+        FilterPillRow(selectedFilter = selectedFilter, onSelectFilter = onSelectFilter)
         LazyVerticalStaggeredGrid(
             columns = StaggeredGridCells.Fixed(columnCount),
             contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 4.dp, bottom = 112.dp),
@@ -244,11 +219,44 @@ private fun BookmarksShowcaseContent(
             modifier = Modifier.fillMaxSize(),
         ) {
             items(visibleBookmarks, key = { it.id }) { item ->
-                BookmarkStaggeredCard(
-                    item = item,
-                    onClick = {},
-                )
+                BookmarkStaggeredCard(item = item, onClick = {})
             }
+        }
+    }
+}
+
+@Composable
+private fun BookmarksHeader(count: Int) {
+    val colors = SmartKlipTheme.colors
+    Text(
+        text = stringResource(id = R.string.app_name),
+        style = MaterialTheme.typography.displaySmall,
+        color = colors.inkPrimary,
+        modifier = Modifier.padding(start = 20.dp, end = 20.dp, top = 16.dp),
+    )
+    Text(
+        text = "$count klips saved",
+        style = MaterialTheme.typography.bodyMedium,
+        color = colors.inkSecondary,
+        modifier = Modifier.padding(horizontal = 20.dp, vertical = 4.dp),
+    )
+}
+
+@Composable
+private fun FilterPillRow(
+    selectedFilter: String,
+    onSelectFilter: (String) -> Unit,
+) {
+    LazyRow(
+        contentPadding = PaddingValues(horizontal = 20.dp, vertical = 12.dp),
+        horizontalArrangement = Arrangement.spacedBy(8.dp),
+    ) {
+        items(SampleFilters, key = { it }) { filter ->
+            SmartKlipPillChip(
+                label = filter,
+                selected = filter == selectedFilter,
+                onClick = { onSelectFilter(filter) },
+            )
         }
     }
 }

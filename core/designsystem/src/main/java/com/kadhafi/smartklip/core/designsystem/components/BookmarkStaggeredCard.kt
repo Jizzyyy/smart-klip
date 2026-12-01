@@ -37,6 +37,9 @@ import com.kadhafi.smartklip.core.designsystem.theme.SmartKlipTheme
 import kotlinx.collections.immutable.ImmutableList
 import kotlinx.collections.immutable.persistentListOf
 
+private const val DEFAULT_MEDIA_ASPECT_RATIO = 1.35f
+private val DefaultPlaceholderTint = Color(0xFFE7E2D8)
+
 /**
  * Lightweight immutable UI state for rendering a bookmark card without triggering unnecessary recompositions.
  */
@@ -48,14 +51,13 @@ data class BookmarkCardModel(
     val readTimeLabel: String,
     val tags: ImmutableList<String>,
     val isFavorite: Boolean,
-    val mediaAspectRatio: Float = 1.35f,
-    val placeholderTint: Color = Color(0xFFE7E2D8),
+    val mediaAspectRatio: Float = DEFAULT_MEDIA_ASPECT_RATIO,
+    val placeholderTint: Color = DefaultPlaceholderTint,
 )
 
 /**
  * Warm Minimalism bookmark card using pure tonal separation (zero real-time blur on list items).
  */
-@OptIn(ExperimentalLayoutApi::class)
 @Composable
 fun BookmarkStaggeredCard(
     item: BookmarkCardModel,
@@ -74,76 +76,10 @@ fun BookmarkStaggeredCard(
                 .clickable(onClick = onClick)
                 .padding(10.dp),
     ) {
-        Box(
-            modifier =
-                Modifier
-                    .fillMaxWidth()
-                    .aspectRatio(item.mediaAspectRatio)
-                    .clip(SmartKlipShapes.CardInnerMedia)
-                    .background(
-                        Brush.linearGradient(
-                            colors =
-                                listOf(
-                                    item.placeholderTint,
-                                    colors.cardSurfaceAlt,
-                                ),
-                        ),
-                    ),
-            contentAlignment = Alignment.Center,
-        ) {
-            Icon(
-                imageVector = Icons.Rounded.Link,
-                contentDescription = null,
-                tint = colors.inkSecondary.copy(alpha = 0.5f),
-                modifier = Modifier.size(28.dp),
-            )
-            if (item.isFavorite) {
-                Box(
-                    modifier =
-                        Modifier
-                            .align(Alignment.TopEnd)
-                            .padding(8.dp)
-                            .size(26.dp)
-                            .clip(SmartKlipShapes.Pill)
-                            .background(colors.glassTint),
-                    contentAlignment = Alignment.Center,
-                ) {
-                    Icon(
-                        imageVector = Icons.Rounded.Bookmark,
-                        contentDescription = null,
-                        tint = colors.inkPrimary,
-                        modifier = Modifier.size(14.dp),
-                    )
-                }
-            }
-        }
-
+        CardMediaThumbnail(item = item)
         Spacer(modifier = Modifier.height(10.dp))
-
-        Row(
-            modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.SpaceBetween,
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            Text(
-                text = item.domain,
-                style = MaterialTheme.typography.labelSmall,
-                color = colors.inkSecondary,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis,
-                modifier = Modifier.weight(1f, fill = false),
-            )
-            Text(
-                text = item.readTimeLabel,
-                style = MaterialTheme.typography.labelSmall,
-                color = colors.inkSecondary,
-                maxLines = 1,
-                modifier = Modifier.padding(start = 6.dp),
-            )
-        }
-
+        CardMetaHeader(domain = item.domain, readTimeLabel = item.readTimeLabel)
         Spacer(modifier = Modifier.height(4.dp))
-
         Text(
             text = item.title,
             style = MaterialTheme.typography.titleMedium,
@@ -151,30 +87,109 @@ fun BookmarkStaggeredCard(
             maxLines = 3,
             overflow = TextOverflow.Ellipsis,
         )
-
         if (item.tags.isNotEmpty()) {
             Spacer(modifier = Modifier.height(10.dp))
-            FlowRow(
-                horizontalArrangement = Arrangement.spacedBy(6.dp),
-                verticalArrangement = Arrangement.spacedBy(6.dp),
+            CardTagRow(tags = item.tags)
+        }
+    }
+}
+
+@Composable
+private fun CardMediaThumbnail(item: BookmarkCardModel) {
+    val colors = SmartKlipTheme.colors
+    Box(
+        modifier =
+            Modifier
+                .fillMaxWidth()
+                .aspectRatio(item.mediaAspectRatio)
+                .clip(SmartKlipShapes.CardInnerMedia)
+                .background(
+                    Brush.linearGradient(
+                        colors = listOf(item.placeholderTint, colors.cardSurfaceAlt),
+                    ),
+                ),
+        contentAlignment = Alignment.Center,
+    ) {
+        Icon(
+            imageVector = Icons.Rounded.Link,
+            contentDescription = null,
+            tint = colors.inkSecondary.copy(alpha = 0.5f),
+            modifier = Modifier.size(28.dp),
+        )
+        if (item.isFavorite) {
+            Box(
+                modifier =
+                    Modifier
+                        .align(Alignment.TopEnd)
+                        .padding(8.dp)
+                        .size(26.dp)
+                        .clip(SmartKlipShapes.Pill)
+                        .background(colors.glassTint),
+                contentAlignment = Alignment.Center,
             ) {
-                item.tags.take(2).forEach { tag ->
-                    Box(
-                        modifier =
-                            Modifier
-                                .clip(SmartKlipShapes.Pill)
-                                .background(colors.inactivePillBg)
-                                .padding(horizontal = 10.dp, vertical = 4.dp),
-                    ) {
-                        Text(
-                            text = "#$tag",
-                            style = MaterialTheme.typography.labelSmall,
-                            color = colors.inactivePillInk,
-                            maxLines = 1,
-                            overflow = TextOverflow.Ellipsis,
-                        )
-                    }
-                }
+                Icon(
+                    imageVector = Icons.Rounded.Bookmark,
+                    contentDescription = null,
+                    tint = colors.inkPrimary,
+                    modifier = Modifier.size(14.dp),
+                )
+            }
+        }
+    }
+}
+
+@Composable
+private fun CardMetaHeader(
+    domain: String,
+    readTimeLabel: String,
+) {
+    val colors = SmartKlipTheme.colors
+    Row(
+        modifier = Modifier.fillMaxWidth(),
+        horizontalArrangement = Arrangement.SpaceBetween,
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Text(
+            text = domain,
+            style = MaterialTheme.typography.labelSmall,
+            color = colors.inkSecondary,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
+            modifier = Modifier.weight(1f, fill = false),
+        )
+        Text(
+            text = readTimeLabel,
+            style = MaterialTheme.typography.labelSmall,
+            color = colors.inkSecondary,
+            maxLines = 1,
+            modifier = Modifier.padding(start = 6.dp),
+        )
+    }
+}
+
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+private fun CardTagRow(tags: ImmutableList<String>) {
+    val colors = SmartKlipTheme.colors
+    FlowRow(
+        horizontalArrangement = Arrangement.spacedBy(6.dp),
+        verticalArrangement = Arrangement.spacedBy(6.dp),
+    ) {
+        tags.take(2).forEach { tag ->
+            Box(
+                modifier =
+                    Modifier
+                        .clip(SmartKlipShapes.Pill)
+                        .background(colors.inactivePillBg)
+                        .padding(horizontal = 10.dp, vertical = 4.dp),
+            ) {
+                Text(
+                    text = "#$tag",
+                    style = MaterialTheme.typography.labelSmall,
+                    color = colors.inactivePillInk,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                )
             }
         }
     }
