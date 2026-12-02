@@ -8,13 +8,13 @@ import io.ktor.http.HttpHeaders
 import io.ktor.http.contentType
 import io.ktor.http.isSuccess
 import io.ktor.utils.io.readAvailable
+import org.jsoup.Jsoup
+import org.jsoup.nodes.Document
 import java.io.ByteArrayOutputStream
 import java.net.URI
 import javax.inject.Inject
 import kotlin.math.max
 import kotlin.math.roundToInt
-import org.jsoup.Jsoup
-import org.jsoup.nodes.Document
 
 private const val MAX_HTML_BYTES = 512 * 1024
 private const val STREAM_BUFFER_BYTES = 8 * 1024
@@ -54,7 +54,7 @@ class HtmlMetadataExtractor
                     val isHtml =
                         contentType == null ||
                             contentType.match(ContentType.Text.Html) ||
-                            contentType.match(ContentType.Application.XHtml)
+                            contentType.match(ContentType.parse("application/xhtml+xml"))
                     if (!response.status.isSuccess() || !isHtml) {
                         return@execute null
                     }
@@ -80,13 +80,19 @@ class HtmlMetadataExtractor
         ): ExtractedPageMetadata? {
             if (html.isBlank()) return null
             val doc = Jsoup.parse(html, baseUrl)
-
             val rawTitle =
                 metaContent(doc, "meta[property=og:title]")
                     ?: metaContent(doc, "meta[name=twitter:title]")
                     ?: doc.title().trim().takeIf { it.isNotEmpty() }
-                    ?: return null
 
+            return rawTitle?.let { title -> buildMetadata(doc = doc, baseUrl = baseUrl, title = title) }
+        }
+
+        private fun buildMetadata(
+            doc: Document,
+            baseUrl: String,
+            title: String,
+        ): ExtractedPageMetadata {
             val description =
                 metaContent(doc, "meta[property=og:description]")
                     ?: metaContent(doc, "meta[name=description]")
@@ -111,7 +117,7 @@ class HtmlMetadataExtractor
             val minutes = max(1, (wordCount / WORDS_PER_MINUTE).roundToInt())
 
             return ExtractedPageMetadata(
-                title = rawTitle,
+                title = title,
                 description = description,
                 imageUrl = imageUrl,
                 faviconUrl = faviconUrl,

@@ -5,9 +5,9 @@ import com.kadhafi.smartklip.core.database.entity.toDomain
 import com.kadhafi.smartklip.core.database.entity.toEntity
 import com.kadhafi.smartklip.core.domain.CollectionRepository
 import com.kadhafi.smartklip.core.model.CollectionFolder
-import javax.inject.Inject
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.map
+import javax.inject.Inject
 
 /**
  * Offline-first [CollectionRepository] backed by Room.

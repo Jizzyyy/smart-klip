@@ -72,6 +72,11 @@ class HtmlMetadataExtractorTest {
     @Test
     fun `parseHtml returns null for blank or titleless HTML`() {
         assertNull(extractor.parseHtml(html = "   ", baseUrl = "https://example.com"))
-        assertNull(extractor.parseHtml(html = "<html><body><p>No title</p></body></html>", baseUrl = "https://example.com"))
+        assertNull(
+            extractor.parseHtml(
+                html = "<html><body><p>No title</p></body></html>",
+                baseUrl = "https://example.com",
+            ),
+        )
     }
 }

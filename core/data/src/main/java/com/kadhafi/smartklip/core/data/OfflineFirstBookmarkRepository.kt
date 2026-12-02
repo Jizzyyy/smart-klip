@@ -14,12 +14,12 @@ import com.kadhafi.smartklip.core.domain.BookmarkRepository
 import com.kadhafi.smartklip.core.model.Bookmark
 import com.kadhafi.smartklip.core.model.BookmarkFilter
 import com.kadhafi.smartklip.core.model.Tag
-import java.util.Locale
-import java.util.UUID
-import javax.inject.Inject
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
+import java.util.Locale
+import java.util.UUID
+import javax.inject.Inject
 
 private const val PAGE_SIZE = 25
 private const val PREFETCH_DISTANCE = 10
@@ -51,11 +51,13 @@ class OfflineFirstBookmarkRepository
             }
         }
 
-        override fun observeBookmarkById(id: String): Flow<Bookmark?> =
-            bookmarkDao.observeById(id).map { it?.toDomain() }
+        override fun observeBookmarkById(id: String): Flow<Bookmark?> {
+            return bookmarkDao.observeById(id).map { entity -> entity?.toDomain() }
+        }
 
-        override fun observeTags(): Flow<List<Tag>> =
-            tagDao.observeAll().map { entities -> entities.map { it.toDomain() } }
+        override fun observeTags(): Flow<List<Tag>> {
+            return tagDao.observeAll().map { entities -> entities.map { entity -> entity.toDomain() } }
+        }
 
         override suspend fun findByNormalizedUrl(normalizedUrl: String): Bookmark? =
             bookmarkDao.getByNormalizedUrl(normalizedUrl)?.let { entity ->
