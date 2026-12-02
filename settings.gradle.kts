@@ -23,3 +23,6 @@ dependencyResolutionManagement {
 rootProject.name = "SmartKlip"
 include(":app")
 include(":core:designsystem")
+include(":core:model")
+include(":core:database")
+include(":core:domain")
