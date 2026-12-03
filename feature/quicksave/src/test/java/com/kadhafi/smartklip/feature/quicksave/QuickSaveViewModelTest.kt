@@ -12,6 +12,7 @@ import com.kadhafi.smartklip.core.model.Tag
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.emptyFlow
 import kotlinx.coroutines.test.StandardTestDispatcher
 import kotlinx.coroutines.test.advanceUntilIdle
@@ -47,8 +48,11 @@ class QuickSaveViewModelTest {
                     collectionRepository = FakeQuickSaveCollectionRepo(),
                 )
 
-            viewModel.prefillSharedText("Look at this: https://kotlinlang.org/docs?utm_source=x")
-            assertEquals("https://kotlinlang.org/docs?utm_source=x", viewModel.uiState.value.urlInput)
+            viewModel.uiState.test {
+                assertEquals("", awaitItem().urlInput)
+                viewModel.prefillSharedText("Look at this: https://kotlinlang.org/docs?utm_source=x")
+                assertEquals("https://kotlinlang.org/docs?utm_source=x", awaitItem().urlInput)
+            }
 
             viewModel.events.test {
                 viewModel.save()
@@ -65,10 +69,15 @@ class QuickSaveViewModelTest {
                     saveBookmarkUseCase = SaveBookmarkUseCase(FakeQuickSaveRepo(), AutoTagRulesEngine()),
                     collectionRepository = FakeQuickSaveCollectionRepo(),
                 )
-            viewModel.onUrlChange("not-a-valid-url")
-            viewModel.save()
-            advanceUntilIdle()
-            assertNotNull(viewModel.uiState.value.errorMessage)
+
+            viewModel.uiState.test {
+                assertEquals(null, awaitItem().errorMessage)
+                viewModel.onUrlChange("not-a-valid-url")
+                awaitItem()
+                viewModel.save()
+                advanceUntilIdle()
+                assertNotNull(expectMostRecentItem().errorMessage)
+            }
         }
 }
 
@@ -110,7 +119,7 @@ private class FakeQuickSaveRepo : BookmarkRepository {
 }
 
 private class FakeQuickSaveCollectionRepo : CollectionRepository {
-    override fun observeCollections(): Flow<List<CollectionFolder>> = emptyFlow()
+    override fun observeCollections(): Flow<List<CollectionFolder>> = MutableStateFlow(emptyList())
 
     override suspend fun upsertCollection(collection: CollectionFolder) = Unit
 

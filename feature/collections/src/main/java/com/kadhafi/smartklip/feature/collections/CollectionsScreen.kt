@@ -36,6 +36,7 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.adaptive.currentWindowAdaptiveInfo
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.Immutable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
@@ -55,6 +56,14 @@ import com.kadhafi.smartklip.core.designsystem.theme.SmartKlipTheme
 import com.kadhafi.smartklip.core.model.CollectionFolder
 import com.kadhafi.smartklip.core.model.Tag
 
+@Immutable
+private data class CollectionsCallbacks(
+    val onNewCollectionClick: () -> Unit,
+    val onCollectionClick: (String) -> Unit,
+    val onDeleteCollection: (String) -> Unit,
+    val onTagClick: (String) -> Unit,
+)
+
 /**
  * Stateful Collections route connected to [CollectionsViewModel].
  */
@@ -70,10 +79,13 @@ fun CollectionsRoute(
 
     CollectionsScreen(
         uiState = uiState,
-        onNewCollectionClick = { showCreateDialog = true },
-        onCollectionClick = onCollectionClick,
-        onDeleteCollection = viewModel::deleteCollection,
-        onTagClick = onTagClick,
+        callbacks =
+            CollectionsCallbacks(
+                onNewCollectionClick = { showCreateDialog = true },
+                onCollectionClick = onCollectionClick,
+                onDeleteCollection = viewModel::deleteCollection,
+                onTagClick = onTagClick,
+            ),
         modifier = modifier,
     )
 
@@ -88,17 +100,12 @@ fun CollectionsRoute(
     }
 }
 
-@OptIn(ExperimentalLayoutApi::class)
 @Composable
 private fun CollectionsScreen(
     uiState: CollectionsUiState,
-    onNewCollectionClick: () -> Unit,
-    onCollectionClick: (String) -> Unit,
-    onDeleteCollection: (String) -> Unit,
-    onTagClick: (String) -> Unit,
+    callbacks: CollectionsCallbacks,
     modifier: Modifier = Modifier,
 ) {
-    val colors = SmartKlipTheme.colors
     val windowWidthClass = currentWindowAdaptiveInfo().windowSizeClass.windowWidthSizeClass
     val columnCount =
         when (windowWidthClass) {
@@ -113,33 +120,7 @@ private fun CollectionsScreen(
                 .fillMaxSize()
                 .statusBarsPadding(),
     ) {
-        Row(
-            modifier =
-                Modifier
-                    .fillMaxWidth()
-                    .padding(start = 20.dp, end = 20.dp, top = 14.dp, bottom = 8.dp),
-            horizontalArrangement = Arrangement.SpaceBetween,
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            Text(
-                text = "Collections",
-                style = MaterialTheme.typography.displaySmall,
-                color = colors.inkPrimary,
-            )
-            Button(
-                onClick = onNewCollectionClick,
-                shape = SmartKlipShapes.Pill,
-                colors =
-                    ButtonDefaults.buttonColors(
-                        containerColor = colors.accentPillBg,
-                        contentColor = colors.accentPillInk,
-                    ),
-                contentPadding = PaddingValues(horizontal = 14.dp, vertical = 8.dp),
-            ) {
-                Icon(imageVector = Icons.Rounded.Add, contentDescription = null, modifier = Modifier.size(16.dp))
-                Text(text = "New", modifier = Modifier.padding(start = 4.dp))
-            }
-        }
+        CollectionsHeader(onNewCollectionClick = callbacks.onNewCollectionClick)
 
         if (uiState.collections.isEmpty() && uiState.tags.isEmpty()) {
             SmartKlipEmptyState(
@@ -158,17 +139,49 @@ private fun CollectionsScreen(
                 items(uiState.collections, key = { it.id }) { folder ->
                     CollectionFolderCard(
                         folder = folder,
-                        onClick = { onCollectionClick(folder.id) },
-                        onDeleteClick = { onDeleteCollection(folder.id) },
+                        onClick = { callbacks.onCollectionClick(folder.id) },
+                        onDeleteClick = { callbacks.onDeleteCollection(folder.id) },
                     )
                 }
 
                 if (uiState.tags.isNotEmpty()) {
                     item(span = { GridItemSpan(maxLineSpan) }) {
-                        TagBrowserSection(tags = uiState.tags, onTagClick = onTagClick)
+                        TagBrowserSection(tags = uiState.tags, onTagClick = callbacks.onTagClick)
                     }
                 }
             }
+        }
+    }
+}
+
+@Composable
+private fun CollectionsHeader(onNewCollectionClick: () -> Unit) {
+    val colors = SmartKlipTheme.colors
+    Row(
+        modifier =
+            Modifier
+                .fillMaxWidth()
+                .padding(start = 20.dp, end = 20.dp, top = 14.dp, bottom = 8.dp),
+        horizontalArrangement = Arrangement.SpaceBetween,
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Text(
+            text = "Collections",
+            style = MaterialTheme.typography.displaySmall,
+            color = colors.inkPrimary,
+        )
+        Button(
+            onClick = onNewCollectionClick,
+            shape = SmartKlipShapes.Pill,
+            colors =
+                ButtonDefaults.buttonColors(
+                    containerColor = colors.accentPillBg,
+                    contentColor = colors.accentPillInk,
+                ),
+            contentPadding = PaddingValues(horizontal = 14.dp, vertical = 8.dp),
+        ) {
+            Icon(imageVector = Icons.Rounded.Add, contentDescription = null, modifier = Modifier.size(16.dp))
+            Text(text = "New", modifier = Modifier.padding(start = 4.dp))
         }
     }
 }

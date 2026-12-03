@@ -50,11 +50,11 @@ class HomeViewModelTest {
                 viewModel.onQuickFilterSelected(HomeQuickFilter.FAVORITES)
                 assertEquals(HomeQuickFilter.FAVORITES, awaitItem().quickFilter)
 
-                viewModel.archiveBookmark("id-1")
+                viewModel.setArchived("id-1", archived = true)
                 advanceUntilIdle()
                 assertEquals(true, repo.archivedState["id-1"])
 
-                viewModel.restoreFromArchive("id-1")
+                viewModel.setArchived("id-1", archived = false)
                 advanceUntilIdle()
                 assertEquals(false, repo.archivedState["id-1"])
             }

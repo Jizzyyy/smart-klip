@@ -44,6 +44,7 @@ import androidx.compose.material3.SnackbarResult
 import androidx.compose.material3.Text
 import androidx.compose.material3.adaptive.currentWindowAdaptiveInfo
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.Immutable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -76,6 +77,27 @@ import kotlinx.coroutines.launch
 
 private const val SHIMMER_PLACEHOLDER_COUNT = 4
 
+@Immutable
+private data class HomeCallbacks(
+    val onQueryChange: (String) -> Unit,
+    val onQuickFilterSelected: (HomeQuickFilter) -> Unit,
+    val onTagSelected: (String) -> Unit,
+    val onClearCollectionFilter: () -> Unit,
+    val onSortOrderChange: (BookmarkSortOrder) -> Unit,
+    val onToggleLayout: () -> Unit,
+    val onBookmarkClick: (Bookmark) -> Unit,
+    val onBookmarkLongClick: (Bookmark) -> Unit,
+)
+
+@Immutable
+private data class ActionSheetCallbacks(
+    val onDismiss: () -> Unit,
+    val onToggleFavorite: () -> Unit,
+    val onToggleRead: () -> Unit,
+    val onArchive: () -> Unit,
+    val onDelete: () -> Unit,
+)
+
 /**
  * Stateful Home feed route connected to [HomeViewModel].
  */
@@ -94,48 +116,54 @@ fun HomeRoute(
     HomeScreen(
         uiState = uiState,
         pagedBookmarks = pagedBookmarks,
-        onQueryChange = viewModel::onQueryChange,
-        onQuickFilterSelected = viewModel::onQuickFilterSelected,
-        onTagSelected = viewModel::onTagSelected,
-        onClearCollectionFilter = { viewModel.onCollectionFilterChange(null) },
-        onSortOrderChange = viewModel::onSortOrderChange,
-        onToggleLayout = viewModel::onToggleLayout,
-        onBookmarkClick = { bookmark -> onBookmarkClick(bookmark.id) },
-        onBookmarkLongClick = { bookmark -> actionTarget = bookmark },
+        callbacks =
+            HomeCallbacks(
+                onQueryChange = viewModel::onQueryChange,
+                onQuickFilterSelected = viewModel::onQuickFilterSelected,
+                onTagSelected = viewModel::onTagSelected,
+                onClearCollectionFilter = { viewModel.onCollectionFilterChange(null) },
+                onSortOrderChange = viewModel::onSortOrderChange,
+                onToggleLayout = viewModel::onToggleLayout,
+                onBookmarkClick = { bookmark -> onBookmarkClick(bookmark.id) },
+                onBookmarkLongClick = { bookmark -> actionTarget = bookmark },
+            ),
         modifier = modifier,
     )
 
     actionTarget?.let { target ->
         BookmarkQuickActionSheet(
             bookmark = target,
-            onDismiss = { actionTarget = null },
-            onToggleFavorite = {
-                viewModel.toggleFavorite(target)
-                actionTarget = null
-            },
-            onToggleRead = {
-                viewModel.toggleReadStatus(target)
-                actionTarget = null
-            },
-            onArchive = {
-                viewModel.archiveBookmark(target.id)
-                actionTarget = null
-                scope.launch {
-                    val result =
-                        snackbarHostState.showSnackbar(
-                            message = "Archived \"${target.title}\"",
-                            actionLabel = "Undo",
-                            duration = SnackbarDuration.Short,
-                        )
-                    if (result == SnackbarResult.ActionPerformed) {
-                        viewModel.restoreFromArchive(target.id)
-                    }
-                }
-            },
-            onDelete = {
-                viewModel.deleteBookmark(target.id)
-                actionTarget = null
-            },
+            callbacks =
+                ActionSheetCallbacks(
+                    onDismiss = { actionTarget = null },
+                    onToggleFavorite = {
+                        viewModel.toggleFavorite(target)
+                        actionTarget = null
+                    },
+                    onToggleRead = {
+                        viewModel.toggleReadStatus(target)
+                        actionTarget = null
+                    },
+                    onArchive = {
+                        viewModel.setArchived(target.id, archived = true)
+                        actionTarget = null
+                        scope.launch {
+                            val result =
+                                snackbarHostState.showSnackbar(
+                                    message = "Archived \"${target.title}\"",
+                                    actionLabel = "Undo",
+                                    duration = SnackbarDuration.Short,
+                                )
+                            if (result == SnackbarResult.ActionPerformed) {
+                                viewModel.setArchived(target.id, archived = false)
+                            }
+                        }
+                    },
+                    onDelete = {
+                        viewModel.deleteBookmark(target.id)
+                        actionTarget = null
+                    },
+                ),
         )
     }
 }
@@ -144,14 +172,7 @@ fun HomeRoute(
 private fun HomeScreen(
     uiState: HomeUiState,
     pagedBookmarks: LazyPagingItems<Bookmark>,
-    onQueryChange: (String) -> Unit,
-    onQuickFilterSelected: (HomeQuickFilter) -> Unit,
-    onTagSelected: (String) -> Unit,
-    onClearCollectionFilter: () -> Unit,
-    onSortOrderChange: (BookmarkSortOrder) -> Unit,
-    onToggleLayout: () -> Unit,
-    onBookmarkClick: (Bookmark) -> Unit,
-    onBookmarkLongClick: (Bookmark) -> Unit,
+    callbacks: HomeCallbacks,
     modifier: Modifier = Modifier,
 ) {
     val windowWidthClass = currentWindowAdaptiveInfo().windowSizeClass.windowWidthSizeClass
@@ -172,41 +193,30 @@ private fun HomeScreen(
                 .fillMaxSize()
                 .statusBarsPadding(),
     ) {
-        HomeTopHeader(
-            isGridLayout = uiState.isGridLayout,
-            sortOrder = uiState.sortOrder,
-            hasCollectionFilter = uiState.selectedCollectionId != null,
-            onToggleLayout = onToggleLayout,
-            onSortOrderChange = onSortOrderChange,
-            onClearCollectionFilter = onClearCollectionFilter,
-        )
+        HomeTopHeader(uiState = uiState, callbacks = callbacks)
         HomeSearchBar(
             query = uiState.query,
-            onQueryChange = onQueryChange,
+            onQueryChange = callbacks.onQueryChange,
             modifier = Modifier.padding(horizontal = 20.dp, vertical = 8.dp),
         )
         HomeFilterChipRow(
             uiState = uiState,
-            onQuickFilterSelected = onQuickFilterSelected,
-            onTagSelected = onTagSelected,
+            onQuickFilterSelected = callbacks.onQuickFilterSelected,
+            onTagSelected = callbacks.onTagSelected,
         )
         HomePagedFeed(
             columnCount = columnCount,
             pagedBookmarks = pagedBookmarks,
-            onBookmarkClick = onBookmarkClick,
-            onBookmarkLongClick = onBookmarkLongClick,
+            onBookmarkClick = callbacks.onBookmarkClick,
+            onBookmarkLongClick = callbacks.onBookmarkLongClick,
         )
     }
 }
 
 @Composable
 private fun HomeTopHeader(
-    isGridLayout: Boolean,
-    sortOrder: BookmarkSortOrder,
-    hasCollectionFilter: Boolean,
-    onToggleLayout: () -> Unit,
-    onSortOrderChange: (BookmarkSortOrder) -> Unit,
-    onClearCollectionFilter: () -> Unit,
+    uiState: HomeUiState,
+    callbacks: HomeCallbacks,
 ) {
     val colors = SmartKlipTheme.colors
     var sortMenuExpanded by remember { mutableStateOf(false) }
@@ -225,54 +235,60 @@ private fun HomeTopHeader(
                 style = MaterialTheme.typography.displaySmall,
                 color = colors.inkPrimary,
             )
-            if (hasCollectionFilter) {
+            if (uiState.selectedCollectionId != null) {
                 Text(
                     text = "Filtered by collection · Tap to clear",
                     style = MaterialTheme.typography.labelSmall,
                     color = colors.inkSecondary,
-                    modifier = Modifier.clickable(onClick = onClearCollectionFilter),
+                    modifier = Modifier.clickable(onClick = callbacks.onClearCollectionFilter),
                 )
             }
         }
         Row(verticalAlignment = Alignment.CenterVertically) {
-            IconButton(onClick = onToggleLayout) {
+            IconButton(onClick = callbacks.onToggleLayout) {
                 Icon(
-                    imageVector = if (isGridLayout) Icons.Rounded.ViewAgenda else Icons.Rounded.GridView,
+                    imageVector = if (uiState.isGridLayout) Icons.Rounded.ViewAgenda else Icons.Rounded.GridView,
                     contentDescription = "Toggle layout",
                     tint = colors.inkPrimary,
                 )
             }
             Box {
                 IconButton(onClick = { sortMenuExpanded = true }) {
-                    Icon(
-                        imageVector = Icons.Rounded.Sort,
-                        contentDescription = "Sort bookmarks",
-                        tint = colors.inkPrimary,
-                    )
+                    Icon(imageVector = Icons.Rounded.Sort, contentDescription = "Sort", tint = colors.inkPrimary)
                 }
-                DropdownMenu(
+                SortDropdownMenu(
                     expanded = sortMenuExpanded,
-                    onDismissRequest = { sortMenuExpanded = false },
-                ) {
-                    BookmarkSortOrder.entries.forEach { option ->
-                        DropdownMenuItem(
-                            text = {
-                                val label =
-                                    when (option) {
-                                        BookmarkSortOrder.NEWEST_FIRST -> "Newest First"
-                                        BookmarkSortOrder.OLDEST_FIRST -> "Oldest First"
-                                        BookmarkSortOrder.UNREAD_FIRST -> "Unread First"
-                                    }
-                                Text(text = if (option == sortOrder) "✓ $label" else label)
-                            },
-                            onClick = {
-                                onSortOrderChange(option)
-                                sortMenuExpanded = false
-                            },
-                        )
-                    }
-                }
+                    currentOrder = uiState.sortOrder,
+                    onDismiss = { sortMenuExpanded = false },
+                    onSelectOrder = { order ->
+                        callbacks.onSortOrderChange(order)
+                        sortMenuExpanded = false
+                    },
+                )
             }
+        }
+    }
+}
+
+@Composable
+private fun SortDropdownMenu(
+    expanded: Boolean,
+    currentOrder: BookmarkSortOrder,
+    onDismiss: () -> Unit,
+    onSelectOrder: (BookmarkSortOrder) -> Unit,
+) {
+    DropdownMenu(expanded = expanded, onDismissRequest = onDismiss) {
+        BookmarkSortOrder.entries.forEach { option ->
+            val label =
+                when (option) {
+                    BookmarkSortOrder.NEWEST_FIRST -> "Newest First"
+                    BookmarkSortOrder.OLDEST_FIRST -> "Oldest First"
+                    BookmarkSortOrder.UNREAD_FIRST -> "Unread First"
+                }
+            DropdownMenuItem(
+                text = { Text(text = if (option == currentOrder) "✓ $label" else label) },
+                onClick = { onSelectOrder(option) },
+            )
         }
     }
 }
@@ -300,12 +316,7 @@ private fun HomeSearchBar(
             tint = colors.inkSecondary,
             modifier = Modifier.size(18.dp),
         )
-        Box(
-            modifier =
-                Modifier
-                    .weight(1f)
-                    .padding(horizontal = 10.dp),
-        ) {
+        Box(modifier = Modifier.weight(1f).padding(horizontal = 10.dp)) {
             if (query.isEmpty()) {
                 Text(
                     text = "Search titles, domains, or notes...",
@@ -327,10 +338,7 @@ private fun HomeSearchBar(
                 imageVector = Icons.Rounded.Close,
                 contentDescription = "Clear search",
                 tint = colors.inkSecondary,
-                modifier =
-                    Modifier
-                        .size(18.dp)
-                        .clickable { onQueryChange("") },
+                modifier = Modifier.size(18.dp).clickable { onQueryChange("") },
             )
         }
     }
@@ -421,15 +429,11 @@ private fun HomePagedFeed(
 @Composable
 private fun BookmarkQuickActionSheet(
     bookmark: Bookmark,
-    onDismiss: () -> Unit,
-    onToggleFavorite: () -> Unit,
-    onToggleRead: () -> Unit,
-    onArchive: () -> Unit,
-    onDelete: () -> Unit,
+    callbacks: ActionSheetCallbacks,
 ) {
     val colors = SmartKlipTheme.colors
     ModalBottomSheet(
-        onDismissRequest = onDismiss,
+        onDismissRequest = callbacks.onDismiss,
         shape = SmartKlipShapes.Sheet,
         containerColor = colors.cardSurface,
     ) {
@@ -449,22 +453,18 @@ private fun BookmarkQuickActionSheet(
             ActionSheetRow(
                 icon = if (bookmark.isFavorite) Icons.Rounded.Favorite else Icons.Rounded.FavoriteBorder,
                 label = if (bookmark.isFavorite) "Remove from Favorites" else "Add to Favorites",
-                onClick = onToggleFavorite,
+                onClick = callbacks.onToggleFavorite,
             )
             ActionSheetRow(
                 icon = Icons.Rounded.DoneAll,
                 label = if (bookmark.isRead) "Mark as Unread" else "Mark as Read",
-                onClick = onToggleRead,
+                onClick = callbacks.onToggleRead,
             )
-            ActionSheetRow(
-                icon = Icons.Rounded.Archive,
-                label = "Archive Klip",
-                onClick = onArchive,
-            )
+            ActionSheetRow(icon = Icons.Rounded.Archive, label = "Archive Klip", onClick = callbacks.onArchive)
             ActionSheetRow(
                 icon = Icons.Rounded.DeleteOutline,
                 label = "Delete Permanently",
-                onClick = onDelete,
+                onClick = callbacks.onDelete,
             )
             Spacer(modifier = Modifier.height(20.dp))
         }

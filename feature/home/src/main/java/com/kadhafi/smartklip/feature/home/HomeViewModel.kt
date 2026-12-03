@@ -137,15 +137,12 @@ class HomeViewModel
             }
         }
 
-        fun archiveBookmark(id: String) {
+        fun setArchived(
+            id: String,
+            archived: Boolean,
+        ) {
             viewModelScope.launch {
-                repository.setArchived(id = id, isArchived = true)
-            }
-        }
-
-        fun restoreFromArchive(id: String) {
-            viewModelScope.launch {
-                repository.setArchived(id = id, isArchived = false)
+                repository.setArchived(id = id, isArchived = archived)
             }
         }
 
