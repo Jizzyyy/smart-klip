@@ -1,8 +1,9 @@
 package com.kadhafi.smartklip.core.designsystem.components
 
+import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
-import androidx.compose.foundation.clickable
+import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -11,6 +12,7 @@ import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.aspectRatio
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
@@ -28,10 +30,12 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.PreviewFontScale
 import androidx.compose.ui.tooling.preview.PreviewLightDark
 import androidx.compose.ui.unit.dp
+import coil3.compose.SubcomposeAsyncImage
 import com.kadhafi.smartklip.core.designsystem.theme.SmartKlipShapes
 import com.kadhafi.smartklip.core.designsystem.theme.SmartKlipTheme
 import kotlinx.collections.immutable.ImmutableList
@@ -51,6 +55,8 @@ data class BookmarkCardModel(
     val readTimeLabel: String,
     val tags: ImmutableList<String>,
     val isFavorite: Boolean,
+    val isRead: Boolean = false,
+    val imageUrl: String? = null,
     val mediaAspectRatio: Float = DEFAULT_MEDIA_ASPECT_RATIO,
     val placeholderTint: Color = DefaultPlaceholderTint,
 )
@@ -58,11 +64,13 @@ data class BookmarkCardModel(
 /**
  * Warm Minimalism bookmark card using pure tonal separation (zero real-time blur on list items).
  */
+@OptIn(ExperimentalFoundationApi::class)
 @Composable
 fun BookmarkStaggeredCard(
     item: BookmarkCardModel,
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
+    onLongClick: (() -> Unit)? = null,
 ) {
     val colors = SmartKlipTheme.colors
 
@@ -73,17 +81,24 @@ fun BookmarkStaggeredCard(
                 .clip(SmartKlipShapes.Card)
                 .background(colors.cardSurface, SmartKlipShapes.Card)
                 .border(width = 0.5.dp, color = colors.hairlineBorder, shape = SmartKlipShapes.Card)
-                .clickable(onClick = onClick)
+                .combinedClickable(
+                    onClick = onClick,
+                    onLongClick = onLongClick,
+                )
                 .padding(10.dp),
     ) {
         CardMediaThumbnail(item = item)
         Spacer(modifier = Modifier.height(10.dp))
-        CardMetaHeader(domain = item.domain, readTimeLabel = item.readTimeLabel)
+        CardMetaHeader(
+            domain = item.domain,
+            readTimeLabel = item.readTimeLabel,
+            isRead = item.isRead,
+        )
         Spacer(modifier = Modifier.height(4.dp))
         Text(
             text = item.title,
             style = MaterialTheme.typography.titleMedium,
-            color = colors.inkPrimary,
+            color = if (item.isRead) colors.inkSecondary else colors.inkPrimary,
             maxLines = 3,
             overflow = TextOverflow.Ellipsis,
         )
@@ -110,12 +125,19 @@ private fun CardMediaThumbnail(item: BookmarkCardModel) {
                 ),
         contentAlignment = Alignment.Center,
     ) {
-        Icon(
-            imageVector = Icons.Rounded.Link,
-            contentDescription = null,
-            tint = colors.inkSecondary.copy(alpha = 0.5f),
-            modifier = Modifier.size(28.dp),
-        )
+        if (!item.imageUrl.isNullOrBlank()) {
+            SubcomposeAsyncImage(
+                model = item.imageUrl,
+                contentDescription = item.title,
+                contentScale = ContentScale.Crop,
+                modifier = Modifier.fillMaxSize(),
+                loading = { ThumbnailPlaceholderIcon() },
+                error = { ThumbnailPlaceholderIcon() },
+            )
+        } else {
+            ThumbnailPlaceholderIcon()
+        }
+
         if (item.isFavorite) {
             Box(
                 modifier =
@@ -139,9 +161,23 @@ private fun CardMediaThumbnail(item: BookmarkCardModel) {
 }
 
 @Composable
+private fun ThumbnailPlaceholderIcon() {
+    val colors = SmartKlipTheme.colors
+    Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+        Icon(
+            imageVector = Icons.Rounded.Link,
+            contentDescription = null,
+            tint = colors.inkSecondary.copy(alpha = 0.5f),
+            modifier = Modifier.size(28.dp),
+        )
+    }
+}
+
+@Composable
 private fun CardMetaHeader(
     domain: String,
     readTimeLabel: String,
+    isRead: Boolean,
 ) {
     val colors = SmartKlipTheme.colors
     Row(
@@ -158,7 +194,7 @@ private fun CardMetaHeader(
             modifier = Modifier.weight(1f, fill = false),
         )
         Text(
-            text = readTimeLabel,
+            text = if (isRead) "Read · $readTimeLabel" else readTimeLabel,
             style = MaterialTheme.typography.labelSmall,
             color = colors.inkSecondary,
             maxLines = 1,

@@ -43,6 +43,8 @@ dependencies {
     api(libs.androidx.compose.material.icons.extended)
     api(libs.kotlinx.collections.immutable)
     api(libs.haze)
+    api(libs.coil.compose)
+    implementation(libs.coil.network.ktor3)
 
     debugImplementation(libs.androidx.compose.ui.tooling)
 }
