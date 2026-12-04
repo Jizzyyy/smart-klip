@@ -36,6 +36,7 @@ android {
 
 dependencies {
     implementation(project(":core:designsystem"))
+    implementation(project(":core:datastore"))
     implementation(project(":core:domain"))
     implementation(project(":core:model"))
 
@@ -46,6 +47,7 @@ dependencies {
     ksp(libs.hilt.compiler)
 
     testImplementation(libs.junit)
+    testImplementation(libs.datastore.preferences)
     testImplementation(libs.kotlinx.coroutines.test)
     testImplementation(libs.turbine)
 }

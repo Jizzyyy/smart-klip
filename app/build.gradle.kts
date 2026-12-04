@@ -58,11 +58,13 @@ android {
 
 dependencies {
     implementation(project(":core:designsystem"))
+    implementation(project(":core:datastore"))
     implementation(project(":core:data"))
     implementation(project(":feature:home"))
     implementation(project(":feature:quicksave"))
     implementation(project(":feature:collections"))
     implementation(project(":feature:detail"))
+    implementation(project(":feature:settings"))
 
     implementation(libs.androidx.core.ktx)
     implementation(libs.androidx.lifecycle.runtime.ktx)

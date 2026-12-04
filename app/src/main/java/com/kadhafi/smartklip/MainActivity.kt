@@ -4,18 +4,13 @@ import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
+import androidx.activity.viewModels
+import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.statusBarsPadding
-import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
-import androidx.compose.material3.Switch
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.Immutable
 import androidx.compose.runtime.getValue
@@ -28,11 +23,13 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.navigation.NavType
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import androidx.navigation.compose.rememberNavController
 import androidx.navigation.navArgument
+import com.kadhafi.smartklip.core.datastore.ThemeMode
 import com.kadhafi.smartklip.core.designsystem.components.SmartKlipAdaptiveScaffold
 import com.kadhafi.smartklip.core.designsystem.components.SmartKlipDestination
 import com.kadhafi.smartklip.core.designsystem.theme.SmartKlipTheme
@@ -42,6 +39,7 @@ import com.kadhafi.smartklip.feature.detail.DetailViewModel
 import com.kadhafi.smartklip.feature.home.HomeRoute
 import com.kadhafi.smartklip.feature.home.HomeViewModel
 import com.kadhafi.smartklip.feature.quicksave.QuickSaveSheet
+import com.kadhafi.smartklip.feature.settings.SettingsRoute
 import dagger.hilt.android.AndroidEntryPoint
 import kotlinx.coroutines.launch
 
@@ -53,32 +51,35 @@ private const val ROUTE_DETAIL_PATTERN = "detail/{${DetailViewModel.BOOKMARK_ID_
  */
 @AndroidEntryPoint
 class MainActivity : ComponentActivity() {
+    private val mainViewModel: MainViewModel by viewModels()
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
         setContent {
-            var reduceGlass by rememberSaveable { mutableStateOf(false) }
-            SmartKlipTheme(reduceGlassEffect = reduceGlass) {
-                SmartKlipRoot(
-                    reduceGlass = reduceGlass,
-                    onToggleReduceGlass = { reduceGlass = it },
-                )
+            val prefs by mainViewModel.preferences.collectAsStateWithLifecycle()
+            val darkTheme =
+                when (prefs.themeMode) {
+                    ThemeMode.SYSTEM -> isSystemInDarkTheme()
+                    ThemeMode.LIGHT -> false
+                    ThemeMode.DARK -> true
+                }
+            SmartKlipTheme(
+                darkTheme = darkTheme,
+                reduceGlassEffect = prefs.reduceGlassEffect,
+            ) {
+                SmartKlipRoot()
             }
         }
     }
 }
 
 @Composable
-private fun SmartKlipRoot(
-    reduceGlass: Boolean,
-    onToggleReduceGlass: (Boolean) -> Unit,
-) {
+private fun SmartKlipRoot() {
     val navController = rememberNavController()
     NavHost(navController = navController, startDestination = ROUTE_MAIN) {
         composable(ROUTE_MAIN) {
             MainScaffoldDestination(
-                reduceGlass = reduceGlass,
-                onToggleReduceGlass = onToggleReduceGlass,
                 onOpenDetail = { bookmarkId -> navController.navigate("detail/$bookmarkId") },
             )
         }
@@ -93,18 +94,12 @@ private fun SmartKlipRoot(
 
 @Immutable
 private data class DestinationActions(
-    val reduceGlass: Boolean,
-    val onToggleReduceGlass: (Boolean) -> Unit,
     val onOpenDetail: (String) -> Unit,
     val onNavigateHome: () -> Unit,
 )
 
 @Composable
-private fun MainScaffoldDestination(
-    reduceGlass: Boolean,
-    onToggleReduceGlass: (Boolean) -> Unit,
-    onOpenDetail: (String) -> Unit,
-) {
+private fun MainScaffoldDestination(onOpenDetail: (String) -> Unit) {
     var selectedDestination by rememberSaveable { mutableStateOf(SmartKlipDestination.Bookmarks) }
     var showQuickAddSheet by rememberSaveable { mutableStateOf(false) }
     val snackbarHostState = remember { SnackbarHostState() }
@@ -121,8 +116,6 @@ private fun MainScaffoldDestination(
                 snackbarHostState = snackbarHostState,
                 actions =
                     DestinationActions(
-                        reduceGlass = reduceGlass,
-                        onToggleReduceGlass = onToggleReduceGlass,
                         onOpenDetail = onOpenDetail,
                         onNavigateHome = { selectedDestination = SmartKlipDestination.Bookmarks },
                     ),
@@ -181,47 +174,7 @@ private fun DestinationContent(
             )
         }
         SmartKlipDestination.Settings -> {
-            SettingsPreviewContent(
-                reduceGlass = actions.reduceGlass,
-                onToggleReduceGlass = actions.onToggleReduceGlass,
-            )
+            SettingsRoute(snackbarHostState = snackbarHostState)
         }
-    }
-}
-
-@Composable
-private fun SettingsPreviewContent(
-    reduceGlass: Boolean,
-    onToggleReduceGlass: (Boolean) -> Unit,
-) {
-    val colors = SmartKlipTheme.colors
-    Column(
-        modifier =
-            Modifier
-                .fillMaxSize()
-                .statusBarsPadding()
-                .padding(horizontal = 20.dp, vertical = 16.dp),
-    ) {
-        Text(
-            text = "Settings",
-            style = MaterialTheme.typography.displaySmall,
-            color = colors.inkPrimary,
-        )
-        Spacer(modifier = Modifier.height(20.dp))
-        Text(
-            text = "Reduce Glass Blur Effect",
-            style = MaterialTheme.typography.titleMedium,
-            color = colors.inkPrimary,
-        )
-        Text(
-            text = "Gunakan permukaan frosted ringan untuk menghemat baterai",
-            style = MaterialTheme.typography.bodyMedium,
-            color = colors.inkSecondary,
-        )
-        Spacer(modifier = Modifier.height(8.dp))
-        Switch(
-            checked = reduceGlass,
-            onCheckedChange = onToggleReduceGlass,
-        )
     }
 }

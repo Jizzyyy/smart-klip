@@ -3,6 +3,7 @@ package com.kadhafi.smartklip.feature.quicksave
 import androidx.compose.runtime.Immutable
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.kadhafi.smartklip.core.datastore.UserPreferencesDataSource
 import com.kadhafi.smartklip.core.domain.CollectionRepository
 import com.kadhafi.smartklip.core.domain.SaveBookmarkRequest
 import com.kadhafi.smartklip.core.domain.SaveBookmarkResult
@@ -19,6 +20,7 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.receiveAsFlow
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
@@ -59,6 +61,7 @@ class QuickSaveViewModel
     @Inject
     constructor(
         private val saveBookmarkUseCase: SaveBookmarkUseCase,
+        private val preferencesDataSource: UserPreferencesDataSource,
         collectionRepository: CollectionRepository,
     ) : ViewModel() {
         private val formState = MutableStateFlow(QuickSaveUiState())
@@ -121,6 +124,7 @@ class QuickSaveViewModel
                         .map { it.trim() }
                         .filter { it.isNotEmpty() }
 
+                val stripTracking = preferencesDataSource.preferences.first().stripTrackingParams
                 val result =
                     saveBookmarkUseCase(
                         SaveBookmarkRequest(
@@ -129,6 +133,7 @@ class QuickSaveViewModel
                             notes = snapshot.notesInput,
                             collectionId = snapshot.selectedCollectionId,
                             manualTags = manualTags,
+                            stripTrackingParams = stripTracking,
                         ),
                     )
 

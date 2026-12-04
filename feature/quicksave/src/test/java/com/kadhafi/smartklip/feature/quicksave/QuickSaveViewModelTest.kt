@@ -1,6 +1,8 @@
 package com.kadhafi.smartklip.feature.quicksave
 
+import androidx.datastore.preferences.core.PreferenceDataStoreFactory
 import app.cash.turbine.test
+import com.kadhafi.smartklip.core.datastore.UserPreferencesDataSource
 import com.kadhafi.smartklip.core.domain.AutoTagRulesEngine
 import com.kadhafi.smartklip.core.domain.BookmarkRepository
 import com.kadhafi.smartklip.core.domain.CollectionRepository
@@ -23,10 +25,15 @@ import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotNull
 import org.junit.Before
+import org.junit.Rule
 import org.junit.Test
+import org.junit.rules.TemporaryFolder
 
 @OptIn(ExperimentalCoroutinesApi::class)
 class QuickSaveViewModelTest {
+    @get:Rule
+    val tempFolder = TemporaryFolder()
+
     private val testDispatcher = StandardTestDispatcher()
 
     @Before
@@ -42,9 +49,17 @@ class QuickSaveViewModelTest {
     @Test
     fun `prefillSharedText extracts URL and save emits Saved event`() =
         runTest {
+            val prefs =
+                UserPreferencesDataSource(
+                    PreferenceDataStoreFactory.create(
+                        scope = backgroundScope,
+                        produceFile = { tempFolder.newFile("qs1.preferences_pb") },
+                    ),
+                )
             val viewModel =
                 QuickSaveViewModel(
                     saveBookmarkUseCase = SaveBookmarkUseCase(FakeQuickSaveRepo(), AutoTagRulesEngine()),
+                    preferencesDataSource = prefs,
                     collectionRepository = FakeQuickSaveCollectionRepo(),
                 )
 
@@ -64,9 +79,17 @@ class QuickSaveViewModelTest {
     @Test
     fun `save with invalid URL exposes error message`() =
         runTest {
+            val prefs =
+                UserPreferencesDataSource(
+                    PreferenceDataStoreFactory.create(
+                        scope = backgroundScope,
+                        produceFile = { tempFolder.newFile("qs2.preferences_pb") },
+                    ),
+                )
             val viewModel =
                 QuickSaveViewModel(
                     saveBookmarkUseCase = SaveBookmarkUseCase(FakeQuickSaveRepo(), AutoTagRulesEngine()),
+                    preferencesDataSource = prefs,
                     collectionRepository = FakeQuickSaveCollectionRepo(),
                 )
 
@@ -75,8 +98,11 @@ class QuickSaveViewModelTest {
                 viewModel.onUrlChange("not-a-valid-url")
                 awaitItem()
                 viewModel.save()
-                advanceUntilIdle()
-                assertNotNull(expectMostRecentItem().errorMessage)
+                var current = awaitItem()
+                if (current.errorMessage == null) {
+                    current = awaitItem()
+                }
+                assertNotNull(current.errorMessage)
             }
         }
 }

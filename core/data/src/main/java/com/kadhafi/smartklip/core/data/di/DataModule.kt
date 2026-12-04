@@ -34,7 +34,5 @@ abstract class DataModule {
 
     @Binds
     @Singleton
-    abstract fun bindBookmarkBackupRepository(
-        impl: OfflineFirstBookmarkBackupRepository,
-    ): BookmarkBackupRepository
+    abstract fun bindBookmarkBackupRepository(impl: OfflineFirstBookmarkBackupRepository): BookmarkBackupRepository
 }
