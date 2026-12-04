@@ -3,7 +3,9 @@ package com.kadhafi.smartklip.core.data.di
 import com.kadhafi.smartklip.core.data.MetadataSyncScheduler
 import com.kadhafi.smartklip.core.data.OfflineFirstBookmarkRepository
 import com.kadhafi.smartklip.core.data.OfflineFirstCollectionRepository
+import com.kadhafi.smartklip.core.data.backup.OfflineFirstBookmarkBackupRepository
 import com.kadhafi.smartklip.core.data.worker.WorkManagerMetadataSyncScheduler
+import com.kadhafi.smartklip.core.domain.BookmarkBackupRepository
 import com.kadhafi.smartklip.core.domain.BookmarkRepository
 import com.kadhafi.smartklip.core.domain.CollectionRepository
 import dagger.Binds
@@ -29,4 +31,10 @@ abstract class DataModule {
     @Binds
     @Singleton
     abstract fun bindMetadataSyncScheduler(impl: WorkManagerMetadataSyncScheduler): MetadataSyncScheduler
+
+    @Binds
+    @Singleton
+    abstract fun bindBookmarkBackupRepository(
+        impl: OfflineFirstBookmarkBackupRepository,
+    ): BookmarkBackupRepository
 }

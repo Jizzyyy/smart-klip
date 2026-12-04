@@ -1,6 +1,7 @@
 plugins {
     alias(libs.plugins.android.library)
     alias(libs.plugins.kotlin.android)
+    alias(libs.plugins.kotlin.serialization)
     alias(libs.plugins.ksp)
     alias(libs.plugins.hilt)
 }
@@ -38,6 +39,8 @@ dependencies {
     implementation(libs.paging.runtime)
     implementation(libs.work.runtime.ktx)
     implementation(libs.kotlinx.coroutines.android)
+    implementation(libs.kotlinx.serialization.json)
+    implementation(libs.jsoup)
 
     implementation(libs.hilt.android)
     implementation(libs.hilt.work)

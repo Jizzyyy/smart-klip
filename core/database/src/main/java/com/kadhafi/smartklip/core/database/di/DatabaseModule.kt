@@ -3,6 +3,7 @@ package com.kadhafi.smartklip.core.database.di
 import android.content.Context
 import androidx.room.Room
 import com.kadhafi.smartklip.core.database.SmartKlipDatabase
+import com.kadhafi.smartklip.core.database.dao.BookmarkBackupDao
 import com.kadhafi.smartklip.core.database.dao.BookmarkDao
 import com.kadhafi.smartklip.core.database.dao.CollectionDao
 import com.kadhafi.smartklip.core.database.dao.TagDao
@@ -32,6 +33,9 @@ object DatabaseModule {
 
     @Provides
     fun provideBookmarkDao(database: SmartKlipDatabase): BookmarkDao = database.bookmarkDao()
+
+    @Provides
+    fun provideBookmarkBackupDao(database: SmartKlipDatabase): BookmarkBackupDao = database.bookmarkBackupDao()
 
     @Provides
     fun provideCollectionDao(database: SmartKlipDatabase): CollectionDao = database.collectionDao()

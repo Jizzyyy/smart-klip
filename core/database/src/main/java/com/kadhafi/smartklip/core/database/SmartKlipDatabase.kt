@@ -4,6 +4,7 @@ import androidx.room.Database
 import androidx.room.RoomDatabase
 import androidx.room.TypeConverter
 import androidx.room.TypeConverters
+import com.kadhafi.smartklip.core.database.dao.BookmarkBackupDao
 import com.kadhafi.smartklip.core.database.dao.BookmarkDao
 import com.kadhafi.smartklip.core.database.dao.CollectionDao
 import com.kadhafi.smartklip.core.database.dao.TagDao
@@ -31,6 +32,8 @@ import com.kadhafi.smartklip.core.model.MetadataStatus
 @TypeConverters(SmartKlipConverters::class)
 abstract class SmartKlipDatabase : RoomDatabase() {
     abstract fun bookmarkDao(): BookmarkDao
+
+    abstract fun bookmarkBackupDao(): BookmarkBackupDao
 
     abstract fun collectionDao(): CollectionDao
 
