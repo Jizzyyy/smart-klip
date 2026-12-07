@@ -25,6 +25,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Add
 import androidx.compose.material.icons.rounded.DeleteOutline
 import androidx.compose.material.icons.rounded.Folder
+import androidx.compose.material.icons.rounded.Lock
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
@@ -32,6 +33,7 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.adaptive.currentWindowAdaptiveInfo
@@ -44,6 +46,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
@@ -76,13 +79,25 @@ fun CollectionsRoute(
 ) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
     var showCreateDialog by rememberSaveable { mutableStateOf(false) }
+    val context = LocalContext.current
 
     CollectionsScreen(
         uiState = uiState,
         callbacks =
             CollectionsCallbacks(
                 onNewCollectionClick = { showCreateDialog = true },
-                onCollectionClick = onCollectionClick,
+                onCollectionClick = { folderId ->
+                    val folder = uiState.collections.firstOrNull { it.id == folderId }
+                    if (folder?.isPrivate == true) {
+                        authenticatePrivateCollection(
+                            context = context,
+                            collectionName = folder.name,
+                            onAuthenticated = { onCollectionClick(folderId) },
+                        )
+                    } else {
+                        onCollectionClick(folderId)
+                    }
+                },
                 onDeleteCollection = viewModel::deleteCollection,
                 onTagClick = onTagClick,
             ),
@@ -92,8 +107,8 @@ fun CollectionsRoute(
     if (showCreateDialog) {
         CreateCollectionDialog(
             onDismiss = { showCreateDialog = false },
-            onCreate = { name ->
-                viewModel.createCollection(name)
+            onCreate = { name, isPrivate ->
+                viewModel.createCollection(name = name, isPrivate = isPrivate)
                 showCreateDialog = false
             },
         )
@@ -217,7 +232,7 @@ private fun CollectionFolderCard(
                 contentAlignment = Alignment.Center,
             ) {
                 Icon(
-                    imageVector = Icons.Rounded.Folder,
+                    imageVector = if (folder.isPrivate) Icons.Rounded.Lock else Icons.Rounded.Folder,
                     contentDescription = null,
                     tint = colors.inkPrimary,
                     modifier = Modifier.size(20.dp),
@@ -275,23 +290,35 @@ private fun TagBrowserSection(
 @Composable
 private fun CreateCollectionDialog(
     onDismiss: () -> Unit,
-    onCreate: (String) -> Unit,
+    onCreate: (String, Boolean) -> Unit,
 ) {
     var name by rememberSaveable { mutableStateOf("") }
+    var isPrivate by rememberSaveable { mutableStateOf(false) }
     AlertDialog(
         onDismissRequest = onDismiss,
         title = { Text("New Collection") },
         text = {
-            OutlinedTextField(
-                value = name,
-                onValueChange = { name = it },
-                label = { Text("Collection name") },
-                singleLine = true,
-                shape = SmartKlipShapes.CardInnerMedia,
-            )
+            Column {
+                OutlinedTextField(
+                    value = name,
+                    onValueChange = { name = it },
+                    label = { Text("Collection name") },
+                    singleLine = true,
+                    shape = SmartKlipShapes.CardInnerMedia,
+                )
+                Spacer(modifier = Modifier.height(12.dp))
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    Text(text = "Lock with Biometrics", style = MaterialTheme.typography.bodyMedium)
+                    Switch(checked = isPrivate, onCheckedChange = { isPrivate = it })
+                }
+            }
         },
         confirmButton = {
-            TextButton(onClick = { onCreate(name) }, enabled = name.isNotBlank()) {
+            TextButton(onClick = { onCreate(name, isPrivate) }, enabled = name.isNotBlank()) {
                 Text("Create")
             }
         },

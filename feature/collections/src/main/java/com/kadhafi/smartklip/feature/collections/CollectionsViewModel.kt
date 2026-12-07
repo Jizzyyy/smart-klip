@@ -55,7 +55,10 @@ class CollectionsViewModel
                 initialValue = CollectionsUiState(),
             )
 
-        fun createCollection(name: String) {
+        fun createCollection(
+            name: String,
+            isPrivate: Boolean = false,
+        ) {
             val trimmed = name.trim()
             if (trimmed.isEmpty()) return
 
@@ -64,8 +67,8 @@ class CollectionsViewModel
                     CollectionFolder(
                         id = UUID.randomUUID().toString(),
                         name = trimmed,
-                        iconName = "folder",
-                        isPrivate = false,
+                        iconName = if (isPrivate) "lock" else "folder",
+                        isPrivate = isPrivate,
                         createdAtEpochMillis = System.currentTimeMillis(),
                     ),
                 )
