@@ -1,6 +1,17 @@
 # Smart Klip
 
+[![Latest Release](https://img.shields.io/github/v/release/Jizzyyy/smart-klip?style=flat-square&color=111111)](https://github.com/Jizzyyy/smart-klip/releases/latest)
+[![Android CI](https://github.com/Jizzyyy/smart-klip/actions/workflows/ci.yml/badge.svg)](https://github.com/Jizzyyy/smart-klip/actions/workflows/ci.yml)
+
 An **offline-first, adaptive Android Bookmark & Read-It-Later** app built with **Kotlin** and **Jetpack Compose**, crafted with a **Warm Minimalism + Soft Glassmorphism** aesthetic.
+
+## Download APK
+
+Unduh APK versi terbaru langsung dari halaman **GitHub Releases**:
+
+- **[Download Smart Klip APK (Latest Release)](https://github.com/Jizzyyy/smart-klip/releases/latest)** — Android 8.0 (API 26)+
+
+> **Cara install:** Download file `.apk` dari bagian *Assets* pada rilis terbaru, lalu buka file tersebut di perangkat Android kamu (izinkan *Install unknown apps* jika diminta).
 
 ---
 
