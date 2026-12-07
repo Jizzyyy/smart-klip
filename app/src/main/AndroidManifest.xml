@@ -44,6 +44,17 @@
                 <data android:mimeType="text/plain" />
             </intent-filter>
         </activity>
+
+        <receiver
+            android:name="com.kadhafi.smartklip.feature.widget.SmartKlipWidgetReceiver"
+            android:exported="true">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/smart_klip_widget_info" />
+        </receiver>
     </application>
 
 </manifest>

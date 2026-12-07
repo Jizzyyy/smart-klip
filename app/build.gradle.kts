@@ -65,6 +65,7 @@ dependencies {
     implementation(project(":feature:collections"))
     implementation(project(":feature:detail"))
     implementation(project(":feature:settings"))
+    implementation(project(":feature:widget"))
 
     implementation(libs.androidx.core.ktx)
     implementation(libs.androidx.lifecycle.runtime.ktx)
