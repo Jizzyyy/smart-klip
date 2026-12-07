@@ -25,4 +25,14 @@ subprojects {
         android.set(true)
         ignoreFailures.set(false)
     }
+
+    if (project.findProperty("smartklip.composeMetrics") == "true") {
+        plugins.withId("org.jetbrains.kotlin.plugin.compose") {
+            extensions.configure<org.jetbrains.kotlin.compose.compiler.gradle.ComposeCompilerGradlePluginExtension> {
+                val outDir = layout.buildDirectory.dir("compose_metrics")
+                reportsDestination.set(outDir)
+                metricsDestination.set(outDir)
+            }
+        }
+    }
 }
