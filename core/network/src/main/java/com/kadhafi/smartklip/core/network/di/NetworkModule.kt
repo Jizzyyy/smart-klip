@@ -1,5 +1,8 @@
 package com.kadhafi.smartklip.core.network.di
 
+import com.kadhafi.smartklip.core.domain.ArticleSummarizer
+import com.kadhafi.smartklip.core.network.GeminiArticleSummarizer
+import dagger.Binds
 import dagger.Module
 import dagger.Provides
 import dagger.hilt.InstallIn
@@ -29,4 +32,12 @@ object NetworkModule {
                 socketTimeoutMillis = REQUEST_TIMEOUT_MS
             }
         }
+}
+
+@Module
+@InstallIn(SingletonComponent::class)
+abstract class NetworkBindingsModule {
+    @Binds
+    @Singleton
+    abstract fun bindArticleSummarizer(impl: GeminiArticleSummarizer): ArticleSummarizer
 }

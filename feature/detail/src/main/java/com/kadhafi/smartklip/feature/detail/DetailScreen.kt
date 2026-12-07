@@ -64,6 +64,7 @@ private data class DetailCallbacks(
     val onOpenLinkClick: () -> Unit,
     val onToggleReaderMode: () -> Unit,
     val onAdjustFontSize: (Int) -> Unit,
+    val onSummarizeWithAi: () -> Unit,
     val onNotesChange: (String) -> Unit,
     val onSaveNotes: () -> Unit,
     val onDeleteClick: () -> Unit,
@@ -112,6 +113,7 @@ fun DetailRoute(
                             onOpenLinkClick = { openInCustomTabs(context, bookmark.url) },
                             onToggleReaderMode = viewModel::toggleReaderMode,
                             onAdjustFontSize = viewModel::adjustReaderFontSize,
+                            onSummarizeWithAi = viewModel::summarizeWithAi,
                             onNotesChange = viewModel::onNotesChange,
                             onSaveNotes = viewModel::saveNotes,
                             onDeleteClick = { viewModel.deleteBookmark(onBackClick) },
@@ -202,7 +204,7 @@ private fun DetailBodyContent(
         Spacer(modifier = Modifier.height(20.dp))
         DetailActionButtonsRow(
             hasReaderContent = !bookmark.readerContent.isNullOrBlank(),
-            isReaderMode = uiState.isReaderMode,
+            uiState = uiState,
             isRead = bookmark.isRead,
             callbacks = callbacks,
         )
@@ -225,7 +227,7 @@ private fun DetailBodyContent(
 @Composable
 private fun DetailActionButtonsRow(
     hasReaderContent: Boolean,
-    isReaderMode: Boolean,
+    uiState: DetailUiState,
     isRead: Boolean,
     callbacks: DetailCallbacks,
 ) {
@@ -254,8 +256,8 @@ private fun DetailActionButtonsRow(
         ) {
             if (hasReaderContent) {
                 SmartKlipPillChip(
-                    label = if (isReaderMode) "Hide Reader" else "Clean Reader",
-                    selected = isReaderMode,
+                    label = if (uiState.isReaderMode) "Hide Reader" else "Clean Reader",
+                    selected = uiState.isReaderMode,
                     onClick = callbacks.onToggleReaderMode,
                     modifier = Modifier.weight(1f),
                 )
@@ -266,6 +268,14 @@ private fun DetailActionButtonsRow(
                 onClick = callbacks.onToggleReadStatus,
                 modifier = Modifier.weight(1f),
             )
+            if (uiState.hasGeminiKey && hasReaderContent) {
+                SmartKlipPillChip(
+                    label = if (uiState.isSummarizing) "Thinking..." else "AI Summary",
+                    selected = false,
+                    onClick = callbacks.onSummarizeWithAi,
+                    modifier = Modifier.weight(1f),
+                )
+            }
         }
     }
 }

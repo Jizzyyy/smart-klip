@@ -4,6 +4,8 @@ import androidx.compose.runtime.Immutable
 import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.kadhafi.smartklip.core.datastore.UserPreferencesDataSource
+import com.kadhafi.smartklip.core.domain.ArticleSummarizer
 import com.kadhafi.smartklip.core.domain.BookmarkRepository
 import com.kadhafi.smartklip.core.model.Bookmark
 import dagger.hilt.android.lifecycle.HiltViewModel
@@ -11,6 +13,7 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
@@ -30,6 +33,8 @@ data class DetailUiState(
     val notesDraft: String = "",
     val isReaderMode: Boolean = false,
     val readerFontSizeSp: Int = DEFAULT_READER_FONT_SP,
+    val hasGeminiKey: Boolean = false,
+    val isSummarizing: Boolean = false,
     val isLoading: Boolean = true,
 )
 
@@ -37,10 +42,11 @@ private data class DetailLocalState(
     val notesDraft: String? = null,
     val isReaderMode: Boolean = false,
     val readerFontSizeSp: Int = DEFAULT_READER_FONT_SP,
+    val isSummarizing: Boolean = false,
 )
 
 /**
- * Manages bookmark detail state, personal notes, reader mode preferences, and actions.
+ * Manages bookmark detail state, personal notes, reader mode, and optional AI summarization.
  */
 @HiltViewModel
 class DetailViewModel
@@ -48,6 +54,8 @@ class DetailViewModel
     constructor(
         savedStateHandle: SavedStateHandle,
         private val repository: BookmarkRepository,
+        private val preferencesDataSource: UserPreferencesDataSource,
+        private val articleSummarizer: ArticleSummarizer,
     ) : ViewModel() {
         private val bookmarkId: String = checkNotNull(savedStateHandle[BOOKMARK_ID_ARG])
         private val localState = MutableStateFlow(DetailLocalState())
@@ -55,13 +63,16 @@ class DetailViewModel
         val uiState: StateFlow<DetailUiState> =
             combine(
                 repository.observeBookmarkById(bookmarkId),
+                preferencesDataSource.preferences,
                 localState,
-            ) { bookmark, local ->
+            ) { bookmark, prefs, local ->
                 DetailUiState(
                     bookmark = bookmark,
                     notesDraft = local.notesDraft ?: bookmark?.notes.orEmpty(),
                     isReaderMode = local.isReaderMode,
                     readerFontSizeSp = local.readerFontSizeSp,
+                    hasGeminiKey = !prefs.geminiApiKey.isNullOrBlank(),
+                    isSummarizing = local.isSummarizing,
                     isLoading = false,
                 )
             }.stateIn(
@@ -104,6 +115,36 @@ class DetailViewModel
             val trimmed = uiState.value.notesDraft.trim().takeIf { it.isNotEmpty() }
             viewModelScope.launch {
                 repository.updateNotes(id = current.id, notes = trimmed)
+            }
+        }
+
+        fun summarizeWithAi() {
+            val current = uiState.value.bookmark ?: return
+            val sourceText = current.readerContent ?: current.description ?: return
+            if (localState.value.isSummarizing) return
+
+            viewModelScope.launch {
+                localState.update { it.copy(isSummarizing = true) }
+                val apiKey = preferencesDataSource.preferences.first().geminiApiKey.orEmpty()
+                val summary =
+                    articleSummarizer.summarize(
+                        apiKey = apiKey,
+                        title = current.title,
+                        content = sourceText,
+                    )
+                if (!summary.isNullOrBlank()) {
+                    val existingNotes = uiState.value.notesDraft.trim()
+                    val merged =
+                        if (existingNotes.isEmpty()) {
+                            summary
+                        } else {
+                            "$existingNotes\n\nAI Summary:\n$summary"
+                        }
+                    localState.update { it.copy(notesDraft = merged, isSummarizing = false) }
+                    repository.updateNotes(id = current.id, notes = merged)
+                } else {
+                    localState.update { it.copy(isSummarizing = false) }
+                }
             }
         }
 

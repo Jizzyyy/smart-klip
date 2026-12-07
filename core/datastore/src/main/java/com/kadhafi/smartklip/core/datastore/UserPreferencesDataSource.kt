@@ -5,6 +5,7 @@ import androidx.datastore.core.DataStore
 import androidx.datastore.preferences.core.Preferences
 import androidx.datastore.preferences.core.booleanPreferencesKey
 import androidx.datastore.preferences.core.edit
+import androidx.datastore.preferences.core.longPreferencesKey
 import androidx.datastore.preferences.core.stringPreferencesKey
 import androidx.datastore.preferences.preferencesDataStore
 import dagger.Module
@@ -37,6 +38,8 @@ data class UserPreferences(
     val themeMode: ThemeMode = ThemeMode.SYSTEM,
     val reduceGlassEffect: Boolean = false,
     val stripTrackingParams: Boolean = true,
+    val geminiApiKey: String? = null,
+    val lastSyncedEpochMillis: Long? = null,
 )
 
 /**
@@ -57,6 +60,8 @@ class UserPreferencesDataSource
                     themeMode = themeMode,
                     reduceGlassEffect = prefs[KEY_REDUCE_GLASS] ?: false,
                     stripTrackingParams = prefs[KEY_STRIP_TRACKING] ?: true,
+                    geminiApiKey = prefs[KEY_GEMINI_API_KEY]?.takeIf { it.isNotBlank() },
+                    lastSyncedEpochMillis = prefs[KEY_LAST_SYNCED],
                 )
             }
 
@@ -72,10 +77,27 @@ class UserPreferencesDataSource
             dataStore.edit { prefs -> prefs[KEY_STRIP_TRACKING] = enabled }
         }
 
+        suspend fun setGeminiApiKey(apiKey: String?) {
+            dataStore.edit { prefs ->
+                val cleaned = apiKey?.trim().orEmpty()
+                if (cleaned.isEmpty()) {
+                    prefs.remove(KEY_GEMINI_API_KEY)
+                } else {
+                    prefs[KEY_GEMINI_API_KEY] = cleaned
+                }
+            }
+        }
+
+        suspend fun setLastSyncedEpochMillis(epochMillis: Long) {
+            dataStore.edit { prefs -> prefs[KEY_LAST_SYNCED] = epochMillis }
+        }
+
         private companion object {
             val KEY_THEME_MODE = stringPreferencesKey("theme_mode")
             val KEY_REDUCE_GLASS = booleanPreferencesKey("reduce_glass_effect")
             val KEY_STRIP_TRACKING = booleanPreferencesKey("strip_tracking_params")
+            val KEY_GEMINI_API_KEY = stringPreferencesKey("gemini_api_key")
+            val KEY_LAST_SYNCED = longPreferencesKey("last_synced_epoch_millis")
         }
     }
 

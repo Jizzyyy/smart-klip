@@ -1,8 +1,11 @@
 package com.kadhafi.smartklip.feature.detail
 
+import androidx.datastore.preferences.core.PreferenceDataStoreFactory
 import androidx.lifecycle.SavedStateHandle
 import androidx.paging.PagingData
 import app.cash.turbine.test
+import com.kadhafi.smartklip.core.datastore.UserPreferencesDataSource
+import com.kadhafi.smartklip.core.domain.ArticleSummarizer
 import com.kadhafi.smartklip.core.domain.BookmarkRepository
 import com.kadhafi.smartklip.core.model.Bookmark
 import com.kadhafi.smartklip.core.model.BookmarkFilter
@@ -22,10 +25,15 @@ import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Before
+import org.junit.Rule
 import org.junit.Test
+import org.junit.rules.TemporaryFolder
 
 @OptIn(ExperimentalCoroutinesApi::class)
 class DetailViewModelTest {
+    @get:Rule
+    val tempFolder = TemporaryFolder()
+
     private val testDispatcher = StandardTestDispatcher()
 
     @Before
@@ -42,8 +50,15 @@ class DetailViewModelTest {
     fun `reader mode font size clamps and saveNotes updates repository`() =
         runTest {
             val repo = FakeDetailBookmarkRepository()
+            val prefs =
+                UserPreferencesDataSource(
+                    PreferenceDataStoreFactory.create(
+                        scope = backgroundScope,
+                        produceFile = { tempFolder.newFile("detail.preferences_pb") },
+                    ),
+                )
             val savedState = SavedStateHandle(mapOf(DetailViewModel.BOOKMARK_ID_ARG to "b-1"))
-            val viewModel = DetailViewModel(savedState, repo)
+            val viewModel = DetailViewModel(savedState, repo, prefs, FakeSummarizer())
 
             viewModel.uiState.test {
                 awaitItem()
@@ -127,4 +142,12 @@ private class FakeDetailBookmarkRepository : BookmarkRepository {
     }
 
     override suspend fun deleteBookmark(id: String) = Unit
+}
+
+private class FakeSummarizer : ArticleSummarizer {
+    override suspend fun summarize(
+        apiKey: String,
+        title: String,
+        content: String,
+    ): String = "- Summary point"
 }
