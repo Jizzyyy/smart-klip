@@ -9,6 +9,7 @@ import com.kadhafi.smartklip.core.datastore.UserPreferences
 import com.kadhafi.smartklip.core.datastore.UserPreferencesDataSource
 import com.kadhafi.smartklip.core.domain.BackupFormat
 import com.kadhafi.smartklip.core.domain.BookmarkBackupRepository
+import com.kadhafi.smartklip.core.domain.CloudSyncCoordinator
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.channels.Channel
@@ -24,7 +25,7 @@ import javax.inject.Inject
 private const val STOP_TIMEOUT_MS = 5_000L
 
 /**
- * Manages persisted user preferences and Storage Access Framework (SAF) backup export/import.
+ * Manages persisted user preferences, BYOK Gemini key, Cloud Sync, and SAF backup export/import.
  */
 @HiltViewModel
 class SettingsViewModel
@@ -32,6 +33,7 @@ class SettingsViewModel
     constructor(
         private val preferencesDataSource: UserPreferencesDataSource,
         private val backupRepository: BookmarkBackupRepository,
+        private val cloudSyncCoordinator: CloudSyncCoordinator,
     ) : ViewModel() {
         private val messageChannel = Channel<String>(Channel.BUFFERED)
         val messages: Flow<String> = messageChannel.receiveAsFlow()
@@ -53,6 +55,27 @@ class SettingsViewModel
 
         fun setStripTrackingParams(enabled: Boolean) {
             viewModelScope.launch { preferencesDataSource.setStripTrackingParams(enabled) }
+        }
+
+        fun setGeminiApiKey(apiKey: String?) {
+            viewModelScope.launch {
+                preferencesDataSource.setGeminiApiKey(apiKey)
+                val msg = if (apiKey.isNullOrBlank()) "Gemini API key cleared" else "Gemini API key saved"
+                messageChannel.send(msg)
+            }
+        }
+
+        fun syncNow() {
+            viewModelScope.launch {
+                val summary = runCatching { cloudSyncCoordinator.syncNow() }.getOrNull()
+                val msg =
+                    if (summary != null) {
+                        "Synced: ${summary.pushedCount} pushed, ${summary.pulledCount} pulled"
+                    } else {
+                        "Cloud sync failed"
+                    }
+                messageChannel.send(msg)
+            }
         }
 
         fun exportBackup(

@@ -119,31 +119,31 @@ class DetailViewModel
         }
 
         fun summarizeWithAi() {
-            val current = uiState.value.bookmark ?: return
-            val sourceText = current.readerContent ?: current.description ?: return
-            if (localState.value.isSummarizing) return
-
-            viewModelScope.launch {
-                localState.update { it.copy(isSummarizing = true) }
-                val apiKey = preferencesDataSource.preferences.first().geminiApiKey.orEmpty()
-                val summary =
-                    articleSummarizer.summarize(
-                        apiKey = apiKey,
-                        title = current.title,
-                        content = sourceText,
-                    )
-                if (!summary.isNullOrBlank()) {
-                    val existingNotes = uiState.value.notesDraft.trim()
-                    val merged =
-                        if (existingNotes.isEmpty()) {
-                            summary
-                        } else {
-                            "$existingNotes\n\nAI Summary:\n$summary"
-                        }
-                    localState.update { it.copy(notesDraft = merged, isSummarizing = false) }
-                    repository.updateNotes(id = current.id, notes = merged)
-                } else {
-                    localState.update { it.copy(isSummarizing = false) }
+            val current = uiState.value.bookmark
+            val sourceText = current?.readerContent ?: current?.description
+            if (current != null && sourceText != null && !localState.value.isSummarizing) {
+                viewModelScope.launch {
+                    localState.update { it.copy(isSummarizing = true) }
+                    val apiKey = preferencesDataSource.preferences.first().geminiApiKey.orEmpty()
+                    val summary =
+                        articleSummarizer.summarize(
+                            apiKey = apiKey,
+                            title = current.title,
+                            content = sourceText,
+                        )
+                    if (!summary.isNullOrBlank()) {
+                        val existingNotes = uiState.value.notesDraft.trim()
+                        val merged =
+                            if (existingNotes.isEmpty()) {
+                                summary
+                            } else {
+                                "$existingNotes\n\nAI Summary:\n$summary"
+                            }
+                        localState.update { it.copy(notesDraft = merged, isSummarizing = false) }
+                        repository.updateNotes(id = current.id, notes = merged)
+                    } else {
+                        localState.update { it.copy(isSummarizing = false) }
+                    }
                 }
             }
         }

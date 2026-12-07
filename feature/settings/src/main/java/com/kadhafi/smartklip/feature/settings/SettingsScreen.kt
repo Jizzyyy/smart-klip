@@ -18,22 +18,29 @@ import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.rounded.CloudSync
 import androidx.compose.material.icons.rounded.Download
 import androidx.compose.material.icons.rounded.Upload
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.Immutable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -49,6 +56,8 @@ private data class SettingsCallbacks(
     val onThemeModeChange: (ThemeMode) -> Unit,
     val onReduceGlassChange: (Boolean) -> Unit,
     val onStripTrackingChange: (Boolean) -> Unit,
+    val onSaveGeminiKey: (String?) -> Unit,
+    val onSyncNow: () -> Unit,
     val onExportJson: () -> Unit,
     val onExportHtml: () -> Unit,
     val onImportJson: () -> Unit,
@@ -96,6 +105,8 @@ fun SettingsRoute(
                 onThemeModeChange = viewModel::setThemeMode,
                 onReduceGlassChange = viewModel::setReduceGlassEffect,
                 onStripTrackingChange = viewModel::setStripTrackingParams,
+                onSaveGeminiKey = viewModel::setGeminiApiKey,
+                onSyncNow = viewModel::syncNow,
                 onExportJson = { exportJsonLauncher.launch("smart-klip-backup.json") },
                 onExportHtml = { exportHtmlLauncher.launch("smart-klip-bookmarks.html") },
                 onImportJson = { importJsonLauncher.launch(arrayOf("application/json")) },
@@ -151,7 +162,53 @@ private fun SettingsScreen(
             )
         }
 
+        AiAndSyncSectionCard(uiState = uiState, callbacks = callbacks)
         BackupPortabilityCard(callbacks = callbacks)
+    }
+}
+
+@Composable
+private fun AiAndSyncSectionCard(
+    uiState: UserPreferences,
+    callbacks: SettingsCallbacks,
+) {
+    val colors = SmartKlipTheme.colors
+    var apiKeyDraft by rememberSaveable(uiState.geminiApiKey) { mutableStateOf(uiState.geminiApiKey.orEmpty()) }
+
+    SettingsSectionCard(title = "AI & Cloud Sync") {
+        OutlinedTextField(
+            value = apiKeyDraft,
+            onValueChange = { apiKeyDraft = it },
+            label = { Text("Gemini API Key (Optional BYOK)") },
+            singleLine = true,
+            visualTransformation = PasswordVisualTransformation(),
+            shape = SmartKlipShapes.CardInnerMedia,
+            modifier = Modifier.fillMaxWidth(),
+        )
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.End,
+        ) {
+            if (!uiState.geminiApiKey.isNullOrBlank()) {
+                TextButton(onClick = { callbacks.onSaveGeminiKey(null) }) { Text("Clear") }
+            }
+            TextButton(onClick = { callbacks.onSaveGeminiKey(apiKeyDraft) }) { Text("Save Key") }
+        }
+        SettingsActionRow(
+            icon = Icons.Rounded.CloudSync,
+            label =
+                if (uiState.lastSyncedEpochMillis != null) {
+                    "Sync Now (Incremental)"
+                } else {
+                    "Sync Now (Local Ready)"
+                },
+            onClick = callbacks.onSyncNow,
+        )
+        Text(
+            text = "Pluggable CloudSyncProvider ready for Supabase or Firebase.",
+            style = MaterialTheme.typography.labelSmall,
+            color = colors.inkSecondary,
+        )
     }
 }
 

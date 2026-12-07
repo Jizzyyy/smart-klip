@@ -7,6 +7,8 @@ import com.kadhafi.smartklip.core.datastore.UserPreferencesDataSource
 import com.kadhafi.smartklip.core.domain.BackupFormat
 import com.kadhafi.smartklip.core.domain.BackupImportSummary
 import com.kadhafi.smartklip.core.domain.BookmarkBackupRepository
+import com.kadhafi.smartklip.core.domain.CloudSyncCoordinator
+import com.kadhafi.smartklip.core.domain.CloudSyncSummary
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.test.StandardTestDispatcher
@@ -48,7 +50,7 @@ class SettingsViewModelTest {
                     produceFile = { tempFolder.newFile("test.preferences_pb") },
                 )
             val dataSource = UserPreferencesDataSource(dataStore)
-            val viewModel = SettingsViewModel(dataSource, FakeBackupRepo())
+            val viewModel = SettingsViewModel(dataSource, FakeBackupRepo(), FakeCloudSyncCoordinator())
 
             viewModel.uiState.test {
                 val initial = awaitItem()
@@ -75,4 +77,10 @@ private class FakeBackupRepo : BookmarkBackupRepository {
         rawContent: String,
         format: BackupFormat,
     ): BackupImportSummary = BackupImportSummary(0, 0, 0)
+}
+
+private class FakeCloudSyncCoordinator : CloudSyncCoordinator {
+    override suspend fun syncNow(): CloudSyncSummary = CloudSyncSummary(0, 0, 1_000L)
+
+    override fun scheduleBackgroundSync() = Unit
 }

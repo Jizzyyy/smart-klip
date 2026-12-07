@@ -4,9 +4,13 @@ import com.kadhafi.smartklip.core.data.MetadataSyncScheduler
 import com.kadhafi.smartklip.core.data.OfflineFirstBookmarkRepository
 import com.kadhafi.smartklip.core.data.OfflineFirstCollectionRepository
 import com.kadhafi.smartklip.core.data.backup.OfflineFirstBookmarkBackupRepository
+import com.kadhafi.smartklip.core.data.sync.LocalOnlyCloudSyncProvider
+import com.kadhafi.smartklip.core.data.sync.WorkManagerCloudSyncCoordinator
 import com.kadhafi.smartklip.core.data.worker.WorkManagerMetadataSyncScheduler
 import com.kadhafi.smartklip.core.domain.BookmarkBackupRepository
 import com.kadhafi.smartklip.core.domain.BookmarkRepository
+import com.kadhafi.smartklip.core.domain.CloudSyncCoordinator
+import com.kadhafi.smartklip.core.domain.CloudSyncProvider
 import com.kadhafi.smartklip.core.domain.CollectionRepository
 import dagger.Binds
 import dagger.Module
@@ -35,4 +39,12 @@ abstract class DataModule {
     @Binds
     @Singleton
     abstract fun bindBookmarkBackupRepository(impl: OfflineFirstBookmarkBackupRepository): BookmarkBackupRepository
+
+    @Binds
+    @Singleton
+    abstract fun bindCloudSyncProvider(impl: LocalOnlyCloudSyncProvider): CloudSyncProvider
+
+    @Binds
+    @Singleton
+    abstract fun bindCloudSyncCoordinator(impl: WorkManagerCloudSyncCoordinator): CloudSyncCoordinator
 }
